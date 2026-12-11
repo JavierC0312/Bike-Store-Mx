@@ -1,10 +1,12 @@
 // store-mx-frontend/js/auth.js
 
-const API_URL = 'http://localhost:3000/api/v1/auth';
 const RUTA_DESTINO_POR_DEFECTO = 'catalog.html';
 const RETRASO_REDIRECCION_MS = 1000;
 
 document.addEventListener('DOMContentLoaded', () => {
+    const authHelper = window.StoreMX?.Auth;
+    const apiHelper = window.StoreMX?.API;
+
     const tabLogin = document.getElementById('tab-login');
     const tabRegister = document.getElementById('tab-register');
     const panelLogin = document.getElementById('panel-login');
@@ -110,7 +112,18 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const enviarAutenticacion = async (endpoint, payload) => {
-        const response = await fetch(`${API_URL}${endpoint}`, {
+        if (apiHelper) {
+            const result = await apiHelper.post(`/auth${endpoint}`, payload, {
+                conAuth: false,
+                manejarNoAutorizado: false
+            });
+            if (!result?.data?.token) {
+                throw new Error('No se recibió un token válido del servidor.');
+            }
+            return result;
+        }
+
+        const response = await fetch(`http://localhost:3000/api/v1/auth${endpoint}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -129,8 +142,12 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const guardarSesionYRedirigir = (data, mensajeExito) => {
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user || {}));
+        if (authHelper) {
+            authHelper.guardarSesion(data.token, data.user || {});
+        } else {
+            localStorage.setItem('token', data.token);
+            localStorage.setItem('user', JSON.stringify(data.user || {}));
+        }
 
         mostrarMensaje(mensajeExito, 'success');
         const destino = obtenerRutaDestino();
@@ -146,17 +163,21 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const verificarSesionActiva = () => {
-        const token = localStorage.getItem('token');
+        const token = authHelper ? authHelper.obtenerToken() : localStorage.getItem('token');
         if (!token) {
             sessionNotice.hidden = true;
             return;
         }
 
         let usuarioGuardado = null;
-        try {
-            usuarioGuardado = JSON.parse(localStorage.getItem('user') || 'null');
-        } catch {
-            usuarioGuardado = null;
+        if (authHelper) {
+            usuarioGuardado = authHelper.obtenerUsuario();
+        } else {
+            try {
+                usuarioGuardado = JSON.parse(localStorage.getItem('user') || 'null');
+            } catch {
+                usuarioGuardado = null;
+            }
         }
 
         const identificador = usuarioGuardado?.first_name
@@ -197,10 +218,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     btnLogoutSession.addEventListener('click', () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
+        if (authHelper) {
+            authHelper.limpiarSesion();
+        } else {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+        }
         sessionNotice.hidden = true;
         mostrarMensaje('Sesión cerrada correctamente.', 'info');
+    });
+
+    window.addEventListener('storemx:session-changed', () => {
+        verificarSesionActiva();
     });
 
     // Envío de Inicio de Sesión
@@ -328,12 +357,17 @@ document.addEventListener('DOMContentLoaded', () => {
     btnGoogle.addEventListener('click', () => manejarInicioSocial('google', btnGoogle));
     btnFacebook.addEventListener('click', () => manejarInicioSocial('facebook', btnFacebook));
 
-    // Inicialización según URL (?mode=register o #register) y sesión guardada
-    const modoInicial = new URLSearchParams(window.location.search).get('mode');
+    // Inicialización según URL (?mode=register, #register o ?sesion=cerrada) y sesión guardada
+    const paramsIniciales = new URLSearchParams(window.location.search);
+    const modoInicial = paramsIniciales.get('mode');
     if (modoInicial === 'register' || window.location.hash === '#register') {
         cambiarModo('register');
     } else {
         cambiarModo('login');
+    }
+
+    if (paramsIniciales.get('sesion') === 'cerrada') {
+        mostrarMensaje('Sesión cerrada correctamente.', 'info');
     }
 
     verificarSesionActiva();

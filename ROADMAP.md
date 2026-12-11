@@ -23,8 +23,8 @@ Este documento refleja el estado real de desarrollo del proyecto para guiar el t
 #### Bloque 1 — Base Visual y Autenticación (Fase 4 + Fase 5)
 - [x] Backend: Registro, login tradicional y endpoint `/api/v1/auth/oauth`.
 - [x] Frontend: Variables de tema (`css/theme.css`) y estructura inicial de `views/login.html` + `js/auth.js`.
-- [ ] Frontend: Validar y pulir `login.html` / `auth.js` (reemplazar `alert()` nativos por feedback visual en interfaz, agregar vista/modo de registro y redirección tras iniciar sesión).
-- [ ] Frontend: Crear componentes base compartidos (barra de navegación dinámica según sesión/rol, footer y utilidades de fetch con token JWT).
+- [x] Frontend: Validar y pulir `login.html` / `auth.js` (reemplazar `alert()` nativos por feedback visual en interfaz, agregar vista/modo de registro y redirección tras iniciar sesión).
+- [x] Frontend: Crear componentes base compartidos (barra de navegación dinámica según sesión/rol, footer y utilidades de fetch con token JWT).
 
 #### Bloque 2 — Inicio y Catálogo de Productos (Fase 4 + Fase 6)
 - [x] Backend: Endpoints de productos, categorías, filtros y favoritos (`/api/v1/products`, `/api/v1/favorites`).
