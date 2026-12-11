@@ -3707,3 +3707,440 @@ body.modal-open {
         width: 100%;
     }
 }
+
+/* ================= CENTRO DE SOPORTE Y CHAT ================= */
+.support-main {
+    flex: 1;
+    padding-bottom: 56px;
+}
+
+.support-main:focus {
+    outline: none;
+}
+
+.support-section {
+    padding-top: 28px;
+}
+
+.support-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+    gap: 28px;
+    align-items: start;
+}
+
+.support-form-card {
+    background-color: var(--blanco-puro);
+    border: 1px solid var(--gris-borde);
+    border-top: 4px solid var(--cafe-cuero);
+    border-radius: 6px;
+    padding: 24px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+}
+
+.support-panel-title {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--verde-bosque);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+}
+
+.support-panel-subtitle {
+    font-size: 13px;
+    color: var(--gris-texto);
+    line-height: 1.6;
+    margin-bottom: 18px;
+}
+
+.tickets-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.ticket-card {
+    background-color: var(--blanco-puro);
+    border: 1px solid var(--gris-borde);
+    border-left: 4px solid var(--verde-bosque);
+    border-radius: 6px;
+    padding: 18px 20px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.04);
+}
+
+.ticket-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.ticket-card-folio {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--cafe-cuero);
+}
+
+.ticket-card-subject {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--verde-bosque);
+    line-height: 1.3;
+    margin-top: 2px;
+}
+
+.ticket-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--gris-borde);
+}
+
+.ticket-card-date {
+    font-size: 13px;
+    color: var(--gris-texto);
+}
+
+.ticket-status-abierto {
+    background-color: var(--verde-suave);
+    color: var(--verde-bosque);
+    border: 1px solid rgba(27, 67, 50, 0.25);
+}
+
+.ticket-status-revision {
+    background-color: var(--cafe-suave);
+    color: var(--cafe-cuero);
+    border: 1px solid rgba(127, 85, 57, 0.3);
+}
+
+.ticket-status-respondido {
+    background-color: #eef4fb;
+    color: #1d4e89;
+    border: 1px solid rgba(29, 78, 137, 0.25);
+}
+
+.ticket-status-cerrado {
+    background-color: #f1f3f5;
+    color: var(--gris-texto);
+    border: 1px solid var(--gris-borde);
+}
+
+/* Chat del Ticket */
+.ticket-chat-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 360px;
+    overflow-y: auto;
+    padding: 14px;
+    background-color: var(--blanco-crema);
+    border: 1px solid var(--gris-borde);
+    border-radius: 6px;
+    margin-bottom: 18px;
+}
+
+.chat-bubble {
+    max-width: 85%;
+    padding: 12px 14px;
+    border-radius: 6px;
+    font-size: 14px;
+    line-height: 1.6;
+    border: 1px solid var(--gris-borde);
+}
+
+.chat-bubble-client {
+    align-self: flex-end;
+    background-color: var(--verde-suave);
+    border-color: rgba(27, 67, 50, 0.2);
+    color: var(--negro-carbon);
+}
+
+.chat-bubble-support {
+    align-self: flex-start;
+    background-color: var(--blanco-puro);
+    border-left: 4px solid var(--cafe-cuero);
+    color: var(--negro-carbon);
+}
+
+.chat-bubble-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--cafe-cuero);
+    margin-bottom: 4px;
+}
+
+.chat-bubble-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.ticket-reply-form[hidden],
+.ticket-closed-notice[hidden] {
+    display: none;
+}
+
+.ticket-closed-notice {
+    padding: 12px 14px;
+    background-color: #f1f3f5;
+    border-left: 4px solid var(--gris-texto);
+    border-radius: 4px;
+    font-size: 14px;
+    color: var(--gris-texto);
+}
+
+@media (max-width: 960px) {
+    .support-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .support-form-card,
+    .ticket-card {
+        padding: 18px 16px;
+    }
+
+    .chat-bubble {
+        max-width: 95%;
+    }
+}
+
+/* ================= PANELES POR ROL (VENDEDOR / ADMIN / TÉCNICO) ================= */
+.panel-main {
+    flex: 1;
+    padding-bottom: 56px;
+}
+
+.panel-main:focus {
+    outline: none;
+}
+
+.panel-section {
+    padding-top: 28px;
+}
+
+.panel-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.stat-card {
+    background-color: var(--blanco-puro);
+    border: 1px solid var(--gris-borde);
+    border-top: 4px solid var(--verde-bosque);
+    border-radius: 6px;
+    padding: 18px 20px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.04);
+}
+
+.stat-card-accent {
+    border-top-color: var(--cafe-cuero);
+}
+
+.stat-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--cafe-cuero);
+    margin-bottom: 6px;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--verde-bosque);
+    line-height: 1.1;
+}
+
+.panel-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 2px solid var(--gris-borde);
+    margin-bottom: 22px;
+}
+
+.panel-tab {
+    background: transparent;
+    border: none;
+    padding: 12px 18px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--gris-texto);
+    cursor: pointer;
+    position: relative;
+    transition: color 0.2s, background-color 0.2s;
+}
+
+.panel-tab:hover {
+    color: var(--verde-bosque);
+    background-color: rgba(27, 67, 50, 0.04);
+}
+
+.panel-tab.is-active {
+    color: var(--verde-bosque);
+}
+
+.panel-tab.is-active::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 3px;
+    background-color: var(--verde-bosque);
+}
+
+.panel-tab:focus-visible,
+.panel-action-btn:focus-visible {
+    outline: 2px solid var(--verde-premium);
+    outline-offset: 2px;
+}
+
+.panel-tab-panel[hidden] {
+    display: none;
+}
+
+.panel-card {
+    background-color: var(--blanco-puro);
+    border: 1px solid var(--gris-borde);
+    border-top: 4px solid var(--verde-bosque);
+    border-radius: 6px;
+    padding: 24px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+}
+
+.panel-card + .panel-card {
+    margin-top: 22px;
+}
+
+.panel-split {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.panel-toolbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.panel-search-box {
+    flex: 1;
+    min-width: 240px;
+}
+
+.panel-search-box label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--cafe-cuero);
+    margin-bottom: 6px;
+}
+
+.panel-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.panel-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.panel-table th,
+.panel-table td {
+    padding: 12px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--gris-borde);
+    vertical-align: middle;
+}
+
+.panel-table th {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--cafe-cuero);
+    background-color: var(--blanco-crema);
+    white-space: nowrap;
+}
+
+.panel-action-btn {
+    padding: 7px 12px;
+    background-color: var(--blanco-crema);
+    border: 1px solid var(--gris-borde);
+    border-radius: 4px;
+    color: var(--verde-bosque);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.panel-action-btn:hover {
+    background-color: var(--verde-suave);
+    border-color: var(--verde-bosque);
+}
+
+.ticket-client-info {
+    font-size: 13px;
+    color: var(--gris-texto);
+    margin-top: 4px;
+}
+
+@media (max-width: 960px) {
+    .panel-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .panel-split {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .panel-stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .panel-card {
+        padding: 18px 16px;
+    }
+
+    .panel-tab {
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+}

@@ -41,12 +41,12 @@ Este documento refleja el estado real de desarrollo del proyecto para guiar el t
 
 #### Bloque 4 — Soporte, Chat y Blog Comunitario (Fase 8 + Fase 9)
 - [x] Backend: Endpoints de tickets/mensajes (`/api/v1/tickets`) y blog/comentarios con aprobación administrativa (`/api/v1/blog`).
-- [ ] Frontend: Centro de Soporte y Chat cliente-vendedor (`views/support.html` + `js/support.js`).
+- [x] Frontend: Centro de Soporte y Chat cliente-vendedor (`views/support.html` + `js/support.js`).
 - [x] Frontend: Blog de ciclismo (`views/blog.html` + `js/blog.js`) para lectura pública, comentarios de clientes y creación/gestión de artículos por vendedores.
 
 #### Bloque 5 — Paneles por Rol (Fase 10)
 - [x] Backend: Endpoints administrativos, gestión de roles, diagnósticos y logs (`/api/v1/admin`).
-- [ ] Frontend: **Panel de Vendedor** (clientes asignados, seguimiento/actualización de pedidos, respuesta a mensajes y publicaciones propias).
+- [x] Frontend: **Panel de Vendedor** (clientes asignados, seguimiento/actualización de pedidos, respuesta a mensajes y publicaciones propias).
 - [ ] Frontend: **Panel Administrativo** (gestión de usuarios, vendedores, roles, productos, categorías, aprobación de publicaciones, tickets, pedidos y estadísticas).
 - [ ] Frontend: **Panel Técnico de Mantenimiento** (logs del sistema, diagnóstico de módulos, latencia/estado de BD y estado de APIs).
 

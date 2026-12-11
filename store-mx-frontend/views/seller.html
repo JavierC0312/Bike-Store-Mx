@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Panel de Vendedor Store MX: atención a clientes, seguimiento de pedidos y publicaciones del blog.">
+    <title>Panel de Vendedor | Store MX</title>
+    <link rel="stylesheet" href="../css/theme.css">
+</head>
+<body data-page="seller.html">
+    <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
+    <header id="app-navbar"></header>
+
+    <main id="contenido-principal" class="panel-main" tabindex="-1">
+        <section class="catalog-hero" aria-labelledby="seller-title">
+            <div class="home-container">
+                <p class="hero-eyebrow">Operación Store MX</p>
+                <h1 id="seller-title" class="catalog-hero-title">Panel de vendedor</h1>
+                <p class="catalog-hero-subtitle">
+                    Atiende consultas de clientes, actualiza el estado de pedidos y publica artículos para el blog.
+                </p>
+            </div>
+        </section>
+
+        <section class="home-container panel-section" aria-label="Resumen y herramientas de vendedor">
+            <!-- Métricas resumen -->
+            <div class="panel-stats-grid" aria-label="Indicadores del vendedor">
+                <article class="stat-card">
+                    <span class="stat-label">Tickets totales</span>
+                    <strong id="stat-tickets-total" class="stat-value">0</strong>
+                </article>
+                <article class="stat-card stat-card-accent">
+                    <span class="stat-label">Tickets abiertos</span>
+                    <strong id="stat-tickets-open" class="stat-value">0</strong>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Clientes en atención</span>
+                    <strong id="stat-clients-count" class="stat-value">0</strong>
+                </article>
+                <article class="stat-card stat-card-accent">
+                    <span class="stat-label">Artículos publicados</span>
+                    <strong id="stat-blog-count" class="stat-value">0</strong>
+                </article>
+            </div>
+
+            <!-- Pestañas de navegación del panel -->
+            <div class="panel-tabs" role="tablist" aria-label="Secciones del panel de vendedor">
+                <button
+                    type="button"
+                    id="tab-seller-tickets"
+                    class="panel-tab is-active"
+                    role="tab"
+                    aria-selected="true"
+                    aria-controls="panel-seller-tickets"
+                    data-panel="tickets"
+                >
+                    Tickets y clientes
+                </button>
+                <button
+                    type="button"
+                    id="tab-seller-orders"
+                    class="panel-tab"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="panel-seller-orders"
+                    data-panel="orders"
+                >
+                    Seguimiento de pedidos
+                </button>
+                <button
+                    type="button"
+                    id="tab-seller-blog"
+                    class="panel-tab"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="panel-seller-blog"
+                    data-panel="blog"
+                >
+                    Publicaciones del blog
+                </button>
+            </div>
+
+            <!-- Pestaña 1: Tickets y Chat con Clientes -->
+            <section
+                id="panel-seller-tickets"
+                class="panel-tab-panel"
+                role="tabpanel"
+                aria-labelledby="tab-seller-tickets"
+            >
+                <div class="panel-card">
+                    <div class="panel-toolbar">
+                        <div class="panel-search-box">
+                            <label for="seller-ticket-search">Buscar ticket o cliente</label>
+                            <input
+                                type="search"
+                                id="seller-ticket-search"
+                                class="form-control"
+                                placeholder="Buscar por asunto, nombre o correo del cliente..."
+                                autocomplete="off"
+                            >
+                        </div>
+                        <button type="button" id="btn-refresh-tickets" class="catalog-clear-btn">
+                            Actualizar tickets
+                        </button>
+                    </div>
+
+                    <div class="orders-filter-bar" role="group" aria-label="Filtrar tickets por estado">
+                        <button type="button" class="orders-filter-btn is-active" data-filter="todos" aria-pressed="true">
+                            Todos
+                        </button>
+                        <button type="button" class="orders-filter-btn" data-filter="abierto" aria-pressed="false">
+                            Abiertos
+                        </button>
+                        <button type="button" class="orders-filter-btn" data-filter="en-curso" aria-pressed="false">
+                            En revisión / Respondidos
+                        </button>
+                        <button type="button" class="orders-filter-btn" data-filter="cerrado" aria-pressed="false">
+                            Cerrados
+                        </button>
+                    </div>
+
+                    <div class="catalog-status-bar">
+                        <p id="seller-tickets-count" class="catalog-count" aria-live="polite">Cargando tickets...</p>
+                    </div>
+
+                    <div id="seller-tickets-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                    <div id="seller-tickets-loading" class="catalog-loading" role="status" aria-live="polite">
+                        <span class="spinner-dark" aria-hidden="true"></span>
+                        <span>Cargando tickets de clientes...</span>
+                    </div>
+
+                    <div id="seller-tickets-empty" class="catalog-empty" hidden>
+                        <h2>No hay tickets para mostrar</h2>
+                        <p id="seller-tickets-empty-msg">
+                            Cuando los clientes abran consultas de soporte aparecerán aquí para responderles.
+                        </p>
+                    </div>
+
+                    <div id="seller-tickets-list" class="tickets-list" aria-live="polite"></div>
+                </div>
+            </section>
+
+            <!-- Pestaña 2: Actualización de Pedidos -->
+            <section
+                id="panel-seller-orders"
+                class="panel-tab-panel"
+                role="tabpanel"
+                aria-labelledby="tab-seller-orders"
+                hidden
+            >
+                <div class="panel-split">
+                    <section class="panel-card" aria-labelledby="seller-order-form-title">
+                        <h2 id="seller-order-form-title" class="support-panel-title">Actualizar estado de pedido</h2>
+                        <p class="support-panel-subtitle">
+                            Ingresa el ID del pedido del cliente, selecciona su nuevo estado y agrega la guía de rastreo si aplica.
+                        </p>
+
+                        <div id="seller-order-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                        <form id="seller-order-form" novalidate>
+                            <div class="form-group">
+                                <label for="seller-order-id">ID / Folio del pedido</label>
+                                <input
+                                    type="text"
+                                    id="seller-order-id"
+                                    class="form-control"
+                                    required
+                                    placeholder="Ej. 104 o UUID del pedido"
+                                    aria-describedby="seller-order-id-error"
+                                >
+                                <small id="seller-order-id-error" class="field-error"></small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="seller-order-status">Nuevo estado</label>
+                                <select
+                                    id="seller-order-status"
+                                    class="form-control"
+                                    required
+                                    aria-describedby="seller-order-status-error"
+                                >
+                                    <option value="">Selecciona un estado</option>
+                                    <option value="pendiente">Pendiente</option>
+                                    <option value="confirmado">Confirmado</option>
+                                    <option value="preparacion">En preparación</option>
+                                    <option value="enviado">Enviado</option>
+                                    <option value="entregado">Entregado</option>
+                                    <option value="cancelado">Cancelado</option>
+                                </select>
+                                <small id="seller-order-status-error" class="field-error"></small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="seller-order-tracking">Código de seguimiento (opcional)</label>
+                                <input
+                                    type="text"
+                                    id="seller-order-tracking"
+                                    class="form-control"
+                                    maxlength="80"
+                                    placeholder="Ej. MX-TRACK-90812"
+                                >
+                            </div>
+
+                            <button type="submit" id="btn-update-order" class="btn-block">
+                                Actualizar pedido
+                            </button>
+                        </form>
+                    </section>
+
+                    <section class="panel-card" aria-labelledby="seller-orders-history-title">
+                        <div class="panel-toolbar">
+                            <div>
+                                <h2 id="seller-orders-history-title" class="support-panel-title">
+                                    Actualizaciones recientes
+                                </h2>
+                                <p class="support-panel-subtitle">
+                                    Registro local de pedidos actualizados desde este panel.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div id="seller-orders-empty" class="review-empty">
+                            Aún no has actualizado pedidos en esta sesión.
+                        </div>
+
+                        <div id="seller-orders-table-wrap" class="panel-table-wrap" hidden>
+                            <table class="panel-table">
+                                <thead>
+                                    <tr>
+                                        <th>Pedido</th>
+                                        <th>Estado</th>
+                                        <th>Seguimiento</th>
+                                        <th>Fecha</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="seller-orders-history-body"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- Pestaña 3: Publicaciones de Blog del Vendedor -->
+            <section
+                id="panel-seller-blog"
+                class="panel-tab-panel"
+                role="tabpanel"
+                aria-labelledby="tab-seller-blog"
+                hidden
+            >
+                <div class="panel-split">
+                    <section class="panel-card" aria-labelledby="seller-blog-form-title">
+                        <h2 id="seller-blog-form-title" class="support-panel-title">Redactar nueva publicación</h2>
+                        <p class="support-panel-subtitle">
+                            Los artículos enviados quedan pendientes de aprobación administrativa antes de mostrarse en el blog público.
+                        </p>
+
+                        <div id="seller-blog-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                        <form id="seller-blog-form" novalidate>
+                            <div class="form-group">
+                                <label for="seller-post-title">Título del artículo</label>
+                                <input
+                                    type="text"
+                                    id="seller-post-title"
+                                    class="form-control"
+                                    required
+                                    minlength="5"
+                                    maxlength="140"
+                                    placeholder="Ej. Guía básica para ajustar frenos de disco"
+                                    aria-describedby="seller-post-title-error"
+                                >
+                                <small id="seller-post-title-error" class="field-error"></small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="seller-post-content">Contenido completo</label>
+                                <textarea
+                                    id="seller-post-content"
+                                    class="form-control contact-message"
+                                    rows="6"
+                                    required
+                                    minlength="20"
+                                    placeholder="Escribe el artículo para la comunidad ciclista..."
+                                    aria-describedby="seller-post-content-error"
+                                ></textarea>
+                                <small id="seller-post-content-error" class="field-error"></small>
+                            </div>
+
+                            <button type="submit" id="btn-publish-post" class="btn-block">
+                                Enviar a revisión
+                            </button>
+                        </form>
+                    </section>
+
+                    <section class="panel-card" aria-labelledby="seller-blog-list-title">
+                        <div class="panel-toolbar">
+                            <div>
+                                <h2 id="seller-blog-list-title" class="support-panel-title">
+                                    Publicaciones del blog
+                                </h2>
+                                <p class="support-panel-subtitle">
+                                    Artículos enviados recientemente y publicaciones aprobadas visibles al público.
+                                </p>
+                            </div>
+                            <a class="btn-nav" href="blog.html">Ir al blog público</a>
+                        </div>
+
+                        <div id="seller-blog-list" class="tickets-list" aria-live="polite"></div>
+                    </section>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <!-- Modal de Chat con el Cliente -->
+    <div id="seller-ticket-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="seller-ticket-modal"
+            class="blog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="seller-modal-title"
+            tabindex="-1"
+        >
+            <header class="blog-modal-header">
+                <div>
+                    <span id="seller-modal-status" class="order-status-badge"></span>
+                    <h2 id="seller-modal-title" class="blog-modal-title"></h2>
+                    <div id="seller-modal-meta" class="blog-modal-meta"></div>
+                </div>
+                <button
+                    type="button"
+                    id="seller-modal-close"
+                    class="blog-modal-close"
+                    aria-label="Cerrar conversación"
+                >
+                    ×
+                </button>
+            </header>
+
+            <div id="seller-chat-loading" class="catalog-loading" hidden>
+                <span class="spinner-dark" aria-hidden="true"></span>
+                <span>Cargando conversación...</span>
+            </div>
+
+            <div id="seller-chat-messages" class="ticket-chat-messages" aria-live="polite"></div>
+
+            <div id="seller-ticket-closed-notice" class="ticket-closed-notice" hidden>
+                Este ticket se encuentra cerrado y no admite nuevas respuestas.
+            </div>
+
+            <form id="seller-reply-form" class="blog-comment-form" novalidate hidden>
+                <div id="seller-reply-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                <div class="form-group">
+                    <label for="seller-reply-input">Responder al cliente</label>
+                    <textarea
+                        id="seller-reply-input"
+                        class="form-control"
+                        rows="3"
+                        minlength="2"
+                        maxlength="1000"
+                        required
+                        placeholder="Escribe tu respuesta como asesor de Store MX..."
+                    ></textarea>
+                </div>
+
+                <button type="submit" id="btn-seller-send-reply" class="btn-block">
+                    Enviar respuesta
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <footer id="app-footer"></footer>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/layout.js"></script>
+    <script src="../js/seller.js"></script>
+</body>
+</html>

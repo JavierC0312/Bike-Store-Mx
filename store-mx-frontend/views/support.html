@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Centro de Soporte Store MX: abre tickets y da seguimiento en chat con nuestro equipo.">
+    <title>Centro de Soporte | Store MX</title>
+    <link rel="stylesheet" href="../css/theme.css">
+</head>
+<body data-page="support.html">
+    <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
+    <header id="app-navbar"></header>
+
+    <main id="contenido-principal" class="support-main" tabindex="-1">
+        <section class="catalog-hero" aria-labelledby="support-title">
+            <div class="home-container">
+                <p class="hero-eyebrow">Centro de Soporte Store MX</p>
+                <h1 id="support-title" class="catalog-hero-title">Soporte y atención al cliente</h1>
+                <p class="catalog-hero-subtitle">
+                    Abre un ticket de ayuda o da seguimiento directo a tus consultas con nuestro equipo.
+                </p>
+            </div>
+        </section>
+
+        <section class="home-container support-section" aria-label="Formulario y seguimiento de tickets">
+            <div class="support-layout">
+                <!-- Columna izquierda: Crear ticket -->
+                <section class="support-form-card" aria-labelledby="support-form-title">
+                    <h2 id="support-form-title" class="support-panel-title">Nuevo ticket de soporte</h2>
+                    <p class="support-panel-subtitle">
+                        Describe tu consulta y, si aplica, selecciona el pedido relacionado para agilizar la atención.
+                    </p>
+
+                    <div id="support-form-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                    <form id="support-form" novalidate>
+                        <div class="form-group">
+                            <label for="ticket-topic">Categoría o motivo</label>
+                            <select
+                                id="ticket-topic"
+                                class="form-control"
+                                required
+                                aria-describedby="ticket-topic-error"
+                            >
+                                <option value="">Selecciona una categoría</option>
+                                <option value="Pedido o envío">Pedido o envío</option>
+                                <option value="Producto o compatibilidad">Producto o compatibilidad</option>
+                                <option value="Garantía o devolución">Garantía o devolución</option>
+                                <option value="Pago o facturación">Pago o facturación</option>
+                                <option value="Otro tema">Otro tema</option>
+                            </select>
+                            <small id="ticket-topic-error" class="field-error"></small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="ticket-order">Pedido relacionado (opcional)</label>
+                            <select id="ticket-order" class="form-control">
+                                <option value="">Ninguno / Consulta general</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="ticket-subject">Asunto</label>
+                            <input
+                                type="text"
+                                id="ticket-subject"
+                                class="form-control"
+                                required
+                                minlength="5"
+                                maxlength="120"
+                                placeholder="Ej. Duda sobre envío de mi pedido"
+                                aria-describedby="ticket-subject-error"
+                            >
+                            <small id="ticket-subject-error" class="field-error"></small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="ticket-description">Descripción detallada</label>
+                            <textarea
+                                id="ticket-description"
+                                class="form-control contact-message"
+                                rows="5"
+                                required
+                                minlength="15"
+                                maxlength="1000"
+                                placeholder="Cuéntanos los detalles de tu caso para poder ayudarte..."
+                                aria-describedby="ticket-description-hint ticket-description-error"
+                            ></textarea>
+                            <small id="ticket-description-hint" class="form-hint contact-counter">
+                                <span id="ticket-description-count">0</span>/1000 caracteres · Mínimo 15.
+                            </small>
+                            <small id="ticket-description-error" class="field-error"></small>
+                        </div>
+
+                        <button type="submit" id="btn-create-ticket" class="btn-block">
+                            Enviar ticket de soporte
+                        </button>
+                    </form>
+                </section>
+
+                <!-- Columna derecha: Historial de tickets -->
+                <section aria-labelledby="tickets-list-title">
+                    <h2 id="tickets-list-title" class="support-panel-title">Mis tickets</h2>
+                    <p class="support-panel-subtitle">
+                        Revisa el estado de tus solicitudes y conversa con soporte en tiempo real.
+                    </p>
+
+                    <div class="orders-filter-bar" role="group" aria-label="Filtrar tickets por estado">
+                        <button type="button" class="orders-filter-btn is-active" data-filter="todos" aria-pressed="true">
+                            Todos
+                        </button>
+                        <button type="button" class="orders-filter-btn" data-filter="abierto" aria-pressed="false">
+                            Abiertos
+                        </button>
+                        <button type="button" class="orders-filter-btn" data-filter="en-curso" aria-pressed="false">
+                            En revisión / Respondidos
+                        </button>
+                        <button type="button" class="orders-filter-btn" data-filter="cerrado" aria-pressed="false">
+                            Cerrados
+                        </button>
+                    </div>
+
+                    <div class="catalog-status-bar">
+                        <p id="tickets-count" class="catalog-count" aria-live="polite">Cargando tickets...</p>
+                    </div>
+
+                    <div id="tickets-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                    <div id="tickets-loading" class="catalog-loading" role="status" aria-live="polite">
+                        <span class="spinner-dark" aria-hidden="true"></span>
+                        <span>Cargando tus tickets de soporte...</span>
+                    </div>
+
+                    <section id="tickets-empty" class="catalog-empty" hidden>
+                        <h3 id="tickets-empty-title">Aún no tienes tickets registrados</h3>
+                        <p id="tickets-empty-message">
+                            Si necesitas ayuda con un producto, pedido o garantía, utiliza el formulario de la izquierda para abrir tu primer ticket.
+                        </p>
+                        <button type="button" id="btn-tickets-show-all" class="catalog-clear-btn" hidden>
+                            Ver todos los tickets
+                        </button>
+                    </section>
+
+                    <div id="tickets-list" class="tickets-list" aria-live="polite"></div>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de conversación del ticket -->
+    <div id="ticket-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="ticket-modal"
+            class="blog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ticket-modal-title"
+            tabindex="-1"
+        >
+            <header class="blog-modal-header">
+                <div>
+                    <span id="ticket-modal-status" class="order-status-badge"></span>
+                    <h2 id="ticket-modal-title" class="blog-modal-title"></h2>
+                    <div id="ticket-modal-meta" class="blog-modal-meta"></div>
+                </div>
+                <button
+                    type="button"
+                    id="ticket-modal-close"
+                    class="blog-modal-close"
+                    aria-label="Cerrar conversación del ticket"
+                >
+                    ×
+                </button>
+            </header>
+
+            <div id="ticket-chat-loading" class="catalog-loading" hidden>
+                <span class="spinner-dark" aria-hidden="true"></span>
+                <span>Cargando mensajes...</span>
+            </div>
+
+            <div id="ticket-chat-messages" class="ticket-chat-messages" aria-live="polite"></div>
+
+            <div id="ticket-closed-notice" class="ticket-closed-notice" hidden>
+                Este ticket está cerrado. Si necesitas más ayuda, puedes abrir un nuevo ticket desde el formulario.
+            </div>
+
+            <form id="ticket-reply-form" class="blog-comment-form" novalidate hidden>
+                <div id="ticket-reply-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                <div class="form-group">
+                    <label for="ticket-reply-input">Responder a soporte</label>
+                    <textarea
+                        id="ticket-reply-input"
+                        class="form-control"
+                        rows="3"
+                        minlength="2"
+                        maxlength="1000"
+                        required
+                        placeholder="Escribe tu mensaje..."
+                    ></textarea>
+                </div>
+
+                <button type="submit" id="btn-send-reply" class="btn-block">
+                    Enviar mensaje
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <footer id="app-footer"></footer>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/layout.js"></script>
+    <script src="../js/support.js"></script>
+</body>
+</html>

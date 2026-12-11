@@ -48,15 +48,9 @@
                 { etiqueta: 'Soporte', archivo: 'support.html' }
             );
         } else if (rolId === 3) {
-            enlaces.push(
-                { etiqueta: 'Soporte', archivo: 'support.html' },
-                { etiqueta: 'Panel Vendedor', archivo: 'seller.html' }
-            );
+            enlaces.push({ etiqueta: 'Panel Vendedor', archivo: 'seller.html' });
         } else if (rolId === 4) {
-            enlaces.push(
-                { etiqueta: 'Soporte', archivo: 'support.html' },
-                { etiqueta: 'Panel Admin', archivo: 'admin.html' }
-            );
+            enlaces.push({ etiqueta: 'Panel Admin', archivo: 'admin.html' });
         } else if (rolId === 5) {
             enlaces.push({ etiqueta: 'Panel Técnico', archivo: 'tech.html' });
         }
