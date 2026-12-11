@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Blog de ciclismo Store MX: rutas, mecánica, consejos y novedades de la comunidad.">
+    <title>Blog de Ciclismo | Store MX</title>
+    <link rel="stylesheet" href="../css/theme.css">
+</head>
+<body data-page="blog.html">
+    <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
+    <header id="app-navbar"></header>
+
+    <main id="contenido-principal" class="blog-main" tabindex="-1">
+        <section class="catalog-hero" aria-labelledby="blog-title">
+            <div class="home-container">
+                <p class="hero-eyebrow">Comunidad Store MX</p>
+                <h1 id="blog-title" class="catalog-hero-title">Blog de ciclismo</h1>
+                <p class="catalog-hero-subtitle">
+                    Historias de ruta, guías de mantenimiento y recomendaciones para rodar mejor en cada salida.
+                </p>
+            </div>
+        </section>
+
+        <section class="home-container catalog-section" aria-label="Publicaciones del blog">
+            <form id="blog-filters" class="catalog-controls" role="search">
+                <div class="catalog-control-group catalog-control-search">
+                    <label for="blog-search">Buscar artículo</label>
+                    <input
+                        type="search"
+                        id="blog-search"
+                        class="form-control"
+                        placeholder="Buscar por título, tema o autor..."
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div class="catalog-control-group">
+                    <label for="blog-topic">Tema</label>
+                    <select id="blog-topic" class="form-control">
+                        <option value="">Todos los temas</option>
+                        <option value="Ruta">Ruta</option>
+                        <option value="Urbano">Urbano</option>
+                        <option value="Montaña">Montaña</option>
+                        <option value="Mecánica">Mecánica</option>
+                        <option value="Comunidad">Comunidad</option>
+                    </select>
+                </div>
+
+                <div class="catalog-control-group">
+                    <label for="blog-sort">Ordenar por</label>
+                    <select id="blog-sort" class="form-control">
+                        <option value="recent">Más recientes</option>
+                        <option value="oldest">Más antiguos</option>
+                        <option value="title-asc">Título: A - Z</option>
+                    </select>
+                </div>
+
+                <button type="button" id="blog-clear-filters" class="catalog-clear-btn">
+                    Limpiar filtros
+                </button>
+            </form>
+
+            <!-- Panel exclusivo para vendedores (role_id === 3) -->
+            <section id="blog-seller-box" class="blog-seller-box" aria-labelledby="blog-seller-title" hidden>
+                <div class="blog-seller-header">
+                    <h2 id="blog-seller-title" class="blog-seller-title">
+                        Publicar nuevo artículo (Vendedor)
+                    </h2>
+                    <button
+                        type="button"
+                        id="btn-toggle-seller-form"
+                        class="catalog-clear-btn"
+                        aria-expanded="false"
+                        aria-controls="blog-seller-form"
+                    >
+                        Redactar artículo
+                    </button>
+                </div>
+
+                <form id="blog-seller-form" class="blog-seller-form" novalidate hidden>
+                    <div id="blog-seller-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                    <div class="form-group">
+                        <label for="post-title">Título del artículo</label>
+                        <input
+                            type="text"
+                            id="post-title"
+                            class="form-control"
+                            required
+                            minlength="5"
+                            maxlength="140"
+                            placeholder="Ej. Cómo ajustar tus frenos antes de salir a ruta"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="post-content">Contenido</label>
+                        <textarea
+                            id="post-content"
+                            class="form-control contact-message"
+                            rows="5"
+                            required
+                            minlength="20"
+                            placeholder="Escribe el contenido completo de tu publicación..."
+                        ></textarea>
+                    </div>
+
+                    <button type="submit" id="btn-submit-post" class="btn-block">
+                        Enviar a revisión
+                    </button>
+                </form>
+            </section>
+
+            <div class="catalog-status-bar">
+                <p id="blog-count" class="catalog-count" aria-live="polite">Cargando publicaciones...</p>
+            </div>
+
+            <div id="blog-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+            <div id="blog-loading" class="catalog-loading" role="status" aria-live="polite">
+                <span class="spinner-dark" aria-hidden="true"></span>
+                <span>Cargando artículos del blog...</span>
+            </div>
+
+            <div id="blog-empty" class="catalog-empty" hidden>
+                <h2>No encontramos artículos</h2>
+                <p id="blog-empty-message">
+                    Intenta con otra búsqueda o restablece los filtros para ver todas las publicaciones.
+                </p>
+                <button type="button" id="blog-reset-empty" class="catalog-clear-btn">
+                    Ver todos los artículos
+                </button>
+            </div>
+
+            <div id="blog-grid" class="blog-grid" aria-live="polite"></div>
+        </section>
+    </main>
+
+    <!-- Modal de lectura completa y comentarios -->
+    <div id="blog-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="blog-modal"
+            class="blog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="blog-modal-title"
+            tabindex="-1"
+        >
+            <header class="blog-modal-header">
+                <div>
+                    <span id="blog-modal-topic" class="blog-modal-topic"></span>
+                    <h2 id="blog-modal-title" class="blog-modal-title"></h2>
+                    <div id="blog-modal-meta" class="blog-modal-meta"></div>
+                </div>
+                <button
+                    type="button"
+                    id="blog-modal-close"
+                    class="blog-modal-close"
+                    aria-label="Cerrar artículo"
+                >
+                    ×
+                </button>
+            </header>
+
+            <div id="blog-modal-media" class="blog-modal-media" hidden></div>
+            <div id="blog-modal-content" class="blog-modal-content"></div>
+
+            <section class="blog-comments-section" aria-labelledby="blog-comments-title">
+                <h3 id="blog-comments-title" class="blog-comments-title">Comentarios</h3>
+
+                <div id="blog-comments-loading" class="catalog-loading" hidden>
+                    <span class="spinner-dark" aria-hidden="true"></span>
+                    <span>Cargando comentarios...</span>
+                </div>
+
+                <div id="blog-comments-list" class="blog-comments-list" aria-live="polite"></div>
+
+                <div id="blog-comment-auth-notice" class="blog-comment-auth" hidden></div>
+
+                <form id="blog-comment-form" class="blog-comment-form" novalidate hidden>
+                    <div id="blog-comment-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                    <div class="form-group">
+                        <label for="blog-comment-input">Agrega tu comentario</label>
+                        <textarea
+                            id="blog-comment-input"
+                            class="form-control"
+                            rows="3"
+                            minlength="3"
+                            maxlength="500"
+                            required
+                            placeholder="Comparte tu opinión sobre este artículo..."
+                        ></textarea>
+                    </div>
+
+                    <button type="submit" id="btn-submit-comment" class="btn-block">
+                        Publicar comentario
+                    </button>
+                </form>
+            </section>
+        </div>
+    </div>
+
+    <footer id="app-footer"></footer>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/layout.js"></script>
+    <script src="../js/blog.js"></script>
+</body>
+</html>
