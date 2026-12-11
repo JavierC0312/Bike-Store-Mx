@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Finaliza tu compra en Store MX: dirección de entrega y selección de método de pago.">
+    <title>Finalizar Compra | Store MX</title>
+    <link rel="stylesheet" href="../css/theme.css">
+</head>
+<body data-page="cart.html">
+    <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
+    <header id="app-navbar"></header>
+
+    <main id="contenido-principal" class="checkout-main" tabindex="-1">
+        <section class="catalog-hero" aria-labelledby="checkout-title">
+            <div class="home-container">
+                <p class="hero-eyebrow">Checkout Store MX</p>
+                <h1 id="checkout-title" class="catalog-hero-title">Finalizar compra</h1>
+                <p class="catalog-hero-subtitle">
+                    Ingresa tu dirección de envío y elige tu pasarela de pago para confirmar tu pedido.
+                </p>
+            </div>
+        </section>
+
+        <section class="home-container checkout-section" aria-label="Formulario de compra y resumen">
+            <nav class="product-breadcrumb" aria-label="Ruta de navegación">
+                <a class="product-back-link" href="cart.html">← Volver al carrito</a>
+            </nav>
+
+            <div id="checkout-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+            <div id="checkout-loading" class="catalog-loading" role="status" aria-live="polite">
+                <span class="spinner-dark" aria-hidden="true"></span>
+                <span>Verificando tu sesión y tu carrito...</span>
+            </div>
+
+            <section id="checkout-empty" class="catalog-empty" hidden>
+                <h2>Tu carrito está vacío</h2>
+                <p>
+                    Agrega productos a tu carrito antes de proceder al pago.
+                </p>
+                <div class="checkout-success-actions">
+                    <a class="btn-nav btn-nav-primary" href="catalog.html">Explorar catálogo</a>
+                    <a class="btn-nav" href="cart.html">Volver al carrito</a>
+                </div>
+            </section>
+
+            <div id="checkout-layout" class="checkout-layout" hidden>
+                <form id="checkout-form" class="checkout-form-card" novalidate>
+                    <div class="checkout-block">
+                        <h2 class="checkout-block-title">1. Dirección de entrega</h2>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="ship-street">Calle</label>
+                                <input
+                                    type="text"
+                                    id="ship-street"
+                                    name="calle"
+                                    class="form-control"
+                                    required
+                                    minlength="3"
+                                    autocomplete="address-line1"
+                                    placeholder="Av. Álvaro Obregón"
+                                    aria-describedby="ship-street-error"
+                                >
+                                <small id="ship-street-error" class="field-error"></small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="ship-number">Número exterior / interior</label>
+                                <input
+                                    type="text"
+                                    id="ship-number"
+                                    name="numero"
+                                    class="form-control"
+                                    required
+                                    placeholder="145 Int. 2"
+                                    aria-describedby="ship-number-error"
+                                >
+                                <small id="ship-number-error" class="field-error"></small>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="ship-neighborhood">Colonia</label>
+                                <input
+                                    type="text"
+                                    id="ship-neighborhood"
+                                    name="colonia"
+                                    class="form-control"
+                                    required
+                                    minlength="2"
+                                    placeholder="Roma Norte"
+                                    aria-describedby="ship-neighborhood-error"
+                                >
+                                <small id="ship-neighborhood-error" class="field-error"></small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="ship-zip">Código postal</label>
+                                <input
+                                    type="text"
+                                    id="ship-zip"
+                                    name="cp"
+                                    class="form-control"
+                                    required
+                                    inputmode="numeric"
+                                    maxlength="5"
+                                    autocomplete="postal-code"
+                                    placeholder="06700"
+                                    aria-describedby="ship-zip-error"
+                                >
+                                <small id="ship-zip-error" class="field-error"></small>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="ship-city">Ciudad / Alcaldía</label>
+                                <input
+                                    type="text"
+                                    id="ship-city"
+                                    name="ciudad"
+                                    class="form-control"
+                                    required
+                                    minlength="2"
+                                    autocomplete="address-level2"
+                                    placeholder="Ciudad de México"
+                                    aria-describedby="ship-city-error"
+                                >
+                                <small id="ship-city-error" class="field-error"></small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="ship-state">Estado</label>
+                                <input
+                                    type="text"
+                                    id="ship-state"
+                                    name="estado"
+                                    class="form-control"
+                                    required
+                                    minlength="2"
+                                    autocomplete="address-level1"
+                                    placeholder="CDMX"
+                                    aria-describedby="ship-state-error"
+                                >
+                                <small id="ship-state-error" class="field-error"></small>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="ship-phone">Teléfono de contacto</label>
+                            <input
+                                type="tel"
+                                id="ship-phone"
+                                name="telefono"
+                                class="form-control"
+                                required
+                                autocomplete="tel"
+                                placeholder="55 1234 5678"
+                                aria-describedby="ship-phone-error"
+                            >
+                            <small id="ship-phone-error" class="field-error"></small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="ship-notes">Notas de entrega (opcional)</label>
+                            <textarea
+                                id="ship-notes"
+                                name="notas"
+                                class="form-control"
+                                rows="3"
+                                maxlength="300"
+                                placeholder="Referencias del domicilio o indicaciones para el repartidor..."
+                            ></textarea>
+                        </div>
+                    </div>
+
+                    <div class="checkout-block">
+                        <h2 class="checkout-block-title">2. Método de pago</h2>
+
+                        <div class="payment-options" role="radiogroup" aria-label="Pasarela de pago">
+                            <label class="payment-option" for="pay-stripe">
+                                <input type="radio" id="pay-stripe" name="provider" value="stripe" checked>
+                                <span class="payment-option-content">
+                                    <span class="payment-option-title">Stripe</span>
+                                    <span class="payment-option-desc">Tarjeta de crédito o débito (Visa, Mastercard, AMEX)</span>
+                                </span>
+                            </label>
+
+                            <label class="payment-option" for="pay-mercadopago">
+                                <input type="radio" id="pay-mercadopago" name="provider" value="mercadopago">
+                                <span class="payment-option-content">
+                                    <span class="payment-option-title">Mercado Pago</span>
+                                    <span class="payment-option-desc">Tarjetas, saldo en cuenta, OXXO o transferencia</span>
+                                </span>
+                            </label>
+
+                            <label class="payment-option" for="pay-paypal">
+                                <input type="radio" id="pay-paypal" name="provider" value="paypal">
+                                <span class="payment-option-content">
+                                    <span class="payment-option-title">PayPal</span>
+                                    <span class="payment-option-desc">Paga de forma rápida y protegida con tu cuenta PayPal</span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <button type="submit" id="btn-checkout-submit" class="btn-block">
+                            Confirmar pedido y generar pago
+                        </button>
+                    </div>
+                </form>
+
+                <aside class="cart-summary-card" aria-labelledby="checkout-summary-heading">
+                    <h2 id="checkout-summary-heading" class="cart-summary-title">Resumen del pedido</h2>
+
+                    <ul id="checkout-summary-items" class="checkout-summary-items"></ul>
+
+                    <div class="cart-summary-rows">
+                        <div class="cart-summary-row">
+                            <span>Subtotal</span>
+                            <strong id="checkout-subtotal">$0.00</strong>
+                        </div>
+                        <div class="cart-summary-row">
+                            <span>Envío estimado</span>
+                            <strong id="checkout-shipping">$0.00</strong>
+                        </div>
+                        <div class="cart-summary-row cart-summary-total">
+                            <span>Total</span>
+                            <strong id="checkout-total">$0.00</strong>
+                        </div>
+                    </div>
+
+                    <p id="checkout-shipping-note" class="cart-summary-note"></p>
+                    <a class="cart-continue-link" href="cart.html">Editar productos en el carrito</a>
+                </aside>
+            </div>
+
+            <section id="checkout-success-card" class="checkout-success-card" hidden>
+                <span class="checkout-success-badge">Pedido registrado</span>
+                <h2 class="checkout-success-title">¡Gracias por tu compra en Store MX!</h2>
+                <p id="checkout-success-message" class="checkout-success-subtitle">
+                    Tu pedido fue creado y se generó la intención de pago correctamente.
+                </p>
+
+                <div id="checkout-success-details" class="checkout-success-details"></div>
+
+                <div class="checkout-success-actions">
+                    <a class="btn-nav btn-nav-primary" href="orders.html">Ver mis pedidos</a>
+                    <a class="btn-nav" href="catalog.html">Seguir comprando</a>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <footer id="app-footer"></footer>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/layout.js"></script>
+    <script src="../js/checkout.js"></script>
+</body>
+</html>

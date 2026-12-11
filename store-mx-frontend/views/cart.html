@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tu carrito de compras en Store MX: revisa cantidades, subtotal y prepara tu pedido.">
+    <title>Carrito | Store MX</title>
+    <link rel="stylesheet" href="../css/theme.css">
+</head>
+<body data-page="cart.html">
+    <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
+    <header id="app-navbar"></header>
+
+    <main id="contenido-principal" class="cart-main" tabindex="-1">
+        <section class="catalog-hero" aria-labelledby="cart-title">
+            <div class="home-container">
+                <p class="hero-eyebrow">Tu pedido Store MX</p>
+                <h1 id="cart-title" class="catalog-hero-title">Carrito de compras</h1>
+                <p class="catalog-hero-subtitle">
+                    Revisa tus productos seleccionados, ajusta cantidades y continúa al pago.
+                </p>
+            </div>
+        </section>
+
+        <section class="home-container cart-section" aria-label="Contenido del carrito">
+            <div id="cart-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+            <div id="cart-loading" class="catalog-loading" role="status" aria-live="polite">
+                <span class="spinner-dark" aria-hidden="true"></span>
+                <span>Cargando tu carrito...</span>
+            </div>
+
+            <section id="cart-empty" class="catalog-empty" hidden>
+                <h2>Tu carrito está vacío</h2>
+                <p id="cart-empty-message">
+                    Explora nuestro catálogo para agregar bicicletas, refacciones o accesorios a tu pedido.
+                </p>
+                <a class="btn-nav btn-nav-primary" href="catalog.html">Explorar catálogo</a>
+            </section>
+
+            <div id="cart-layout" class="cart-layout" hidden>
+                <section class="cart-items-panel" aria-labelledby="cart-items-heading">
+                    <header class="cart-panel-header">
+                        <h2 id="cart-items-heading" class="cart-panel-title">
+                            Productos (<span id="cart-items-count">0</span>)
+                        </h2>
+                        <button type="button" id="btn-clear-cart" class="btn-cart-clear">
+                            Vaciar carrito
+                        </button>
+                    </header>
+
+                    <div id="cart-items-list" class="cart-items-list" aria-live="polite"></div>
+                </section>
+
+                <aside class="cart-summary-card" aria-labelledby="cart-summary-heading">
+                    <h2 id="cart-summary-heading" class="cart-summary-title">Resumen del pedido</h2>
+
+                    <div class="cart-summary-rows">
+                        <div class="cart-summary-row">
+                            <span>Subtotal</span>
+                            <strong id="cart-subtotal">$0.00</strong>
+                        </div>
+                        <div class="cart-summary-row">
+                            <span>Envío estimado</span>
+                            <strong id="cart-shipping">$0.00</strong>
+                        </div>
+                        <div class="cart-summary-row cart-summary-total">
+                            <span>Total</span>
+                            <strong id="cart-total">$0.00</strong>
+                        </div>
+                    </div>
+
+                    <p id="cart-shipping-note" class="cart-summary-note">
+                        Envío gratuito en pedidos desde $1,500.00 MXN dentro de México.
+                    </p>
+
+                    <a id="btn-cart-action" class="btn-block cart-checkout-btn" href="checkout.html">
+                        Proceder al pago
+                    </a>
+                    <a class="cart-continue-link" href="catalog.html">Seguir comprando en el catálogo</a>
+                </aside>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de confirmación para vaciar carrito (sin confirm nativo) -->
+    <div id="cart-clear-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="cart-clear-modal"
+            class="confirm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cart-clear-modal-title"
+            tabindex="-1"
+        >
+            <h2 id="cart-clear-modal-title" class="confirm-modal-title">¿Vaciar tu carrito?</h2>
+            <p class="confirm-modal-text">
+                Se eliminarán todos los productos actuales de tu carrito. Esta acción no se puede deshacer.
+            </p>
+            <div class="confirm-modal-actions">
+                <button type="button" id="btn-cancel-clear" class="btn-nav">Cancelar</button>
+                <button type="button" id="btn-confirm-clear" class="btn-confirm-danger">
+                    Sí, vaciar carrito
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer id="app-footer"></footer>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/layout.js"></script>
+    <script src="../js/cart.js"></script>
+</body>
+</html>
