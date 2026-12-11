@@ -28,8 +28,8 @@ Este documento refleja el estado real de desarrollo del proyecto para guiar el t
 
 #### Bloque 2 — Inicio y Catálogo de Productos (Fase 4 + Fase 6)
 - [x] Backend: Endpoints de productos, categorías, filtros y favoritos (`/api/v1/products`, `/api/v1/favorites`).
-- [ ] Frontend: Página de inicio (`views/index.html`) con identidad deportiva/vintage, secciones informativas (Nosotros, FAQ, Contacto) y navegación principal.
-- [ ] Frontend: Catálogo (`views/catalog.html` + `js/catalog.js`) con búsqueda, filtros (categoría, marca, precio mínimo/máximo, tipo, tamaño, color), vista de detalle de producto y botón para guardar en favoritos.
+- [x] Frontend: Página de inicio (`views/index.html`) con identidad deportiva/vintage, secciones informativas (Nosotros, FAQ, Contacto) y navegación principal.
+- [x] Frontend: Catálogo (`views/catalog.html` + `js/catalog.js`) con búsqueda, filtros (categoría, marca, precio mínimo/máximo, tipo, tamaño, color), vista de detalle de producto y botón para guardar en favoritos.
 
 #### Bloque 3 — Carrito, Pagos y Seguimiento de Pedidos (Fase 7)
 - [x] Backend: Endpoints de carrito (`/api/v1/cart`), órdenes (`/api/v1/orders`) e intenciones/webhooks de pago (`/api/v1/payments`).
