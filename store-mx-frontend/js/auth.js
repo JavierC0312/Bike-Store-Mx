@@ -1,77 +1,340 @@
-// frontend/js/auth.js
+// store-mx-frontend/js/auth.js
 
 const API_URL = 'http://localhost:3000/api/v1/auth';
+const RUTA_DESTINO_POR_DEFECTO = 'catalog.html';
+const RETRASO_REDIRECCION_MS = 1000;
 
-document.getElementById('login-form').addEventListener('submit', async (e) => {
-    e.preventDefault(); // Evitamos que la página se recargue
-    
-    const email = document.getElementById('email').value;
-    const password = document.getElementById('password').value;
-    const errorBox = document.getElementById('error-box');
+document.addEventListener('DOMContentLoaded', () => {
+    const tabLogin = document.getElementById('tab-login');
+    const tabRegister = document.getElementById('tab-register');
+    const panelLogin = document.getElementById('panel-login');
+    const panelRegister = document.getElementById('panel-register');
+    const loginForm = document.getElementById('login-form');
+    const registerForm = document.getElementById('register-form');
+    const feedbackBox = document.getElementById('auth-feedback');
 
-    errorBox.style.display = 'none';
+    const btnLoginSubmit = document.getElementById('btn-login-submit');
+    const btnRegisterSubmit = document.getElementById('btn-register-submit');
+    const btnGoogle = document.getElementById('btn-google');
+    const btnFacebook = document.getElementById('btn-facebook');
 
-    try {
-        const response = await fetch(`${API_URL}/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password })
-        });
+    const sessionNotice = document.getElementById('session-notice');
+    const sessionNoticeText = document.getElementById('session-notice-text');
+    const btnContinueSession = document.getElementById('btn-continue-session');
+    const btnLogoutSession = document.getElementById('btn-logout-session');
 
-        const result = await response.json();
+    const botonesInteractivos = [btnLoginSubmit, btnRegisterSubmit, btnGoogle, btnFacebook];
+    let solicitudEnCurso = false;
 
-        if (result.status === 'success') {
-            // Guardamos el token JWT y los datos del usuario en la sesión del navegador
-            localStorage.setItem('token', result.data.token);
-            localStorage.setItem('user', JSON.stringify(result.data.user));
-            
-            alert('¡Inicio de sesión exitoso!');
-            // Aquí redirigiremos al catálogo más adelante
-        } else {
-            errorBox.innerText = result.message;
-            errorBox.style.display = 'block';
-        }
-    } catch (error) {
-        errorBox.innerText = 'Error de conexión con el servidor.';
-        errorBox.style.display = 'block';
-    }
-});
+    const esCorreoValido = (correo) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo);
 
-// Simulación de los clicks de Google y Facebook OAuth para interactuar con la API
-document.getElementById('btn-google').addEventListener('click', () => handleSocialLogin('google'));
-document.getElementById('btn-facebook').addEventListener('click', () => handleSocialLogin('facebook'));
+    const obtenerRutaDestino = () => {
+        const params = new URLSearchParams(window.location.search);
+        const redirect = params.get('redirect');
+        if (!redirect) return RUTA_DESTINO_POR_DEFECTO;
 
-async function handleSocialLogin(provider) {
-    const errorBox = document.getElementById('error-box');
-    errorBox.style.display = 'none';
+        const rutaLimpia = redirect.trim();
+        const esRelativaSegura =
+            rutaLimpia.length > 0 &&
+            !rutaLimpia.startsWith('//') &&
+            !rutaLimpia.startsWith('\\') &&
+            !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rutaLimpia);
 
-    // Simulamos los datos que el SDK de Google/Facebook capturaría de la sesión
-    const dummySocialUser = {
-        email: `carlos.${provider}@gmail.com`,
-        first_name: 'Carlos',
-        last_name: 'Santana',
-        provider: provider
+        return esRelativaSegura ? rutaLimpia : RUTA_DESTINO_POR_DEFECTO;
     };
 
-    try {
-        const response = await fetch(`${API_URL}/oauth`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dummySocialUser)
+    const limpiarErroresCampos = () => {
+        document.querySelectorAll('.form-control.is-invalid').forEach((campo) => {
+            campo.classList.remove('is-invalid');
+        });
+    };
+
+    const mostrarMensaje = (texto, tipo = 'error') => {
+        feedbackBox.className = `alert-banner is-visible alert-${tipo}`;
+        feedbackBox.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
+        feedbackBox.textContent = texto;
+    };
+
+    const limpiarMensaje = () => {
+        feedbackBox.className = 'alert-banner';
+        feedbackBox.textContent = '';
+        limpiarErroresCampos();
+    };
+
+    const marcarCampoInvalido = (campo, mensaje) => {
+        limpiarErroresCampos();
+        campo.classList.add('is-invalid');
+        campo.focus();
+        mostrarMensaje(mensaje, 'error');
+    };
+
+    const establecerCarga = (botonActivo, cargando, textoCarga = 'Procesando...') => {
+        solicitudEnCurso = cargando;
+
+        botonesInteractivos.forEach((boton) => {
+            if (!boton.dataset.textoOriginal) {
+                boton.dataset.textoOriginal = boton.innerHTML;
+            }
+            boton.disabled = cargando;
         });
 
-        const result = await response.json();
-
-        if (result.status === 'success') {
-            localStorage.setItem('token', result.data.token);
-            localStorage.setItem('user', JSON.stringify(result.data.user));
-            alert(`¡Conectado exitosamente mediante ${provider.toUpperCase()}!`);
+        if (cargando && botonActivo) {
+            const spinner = document.createElement('span');
+            spinner.className = 'spinner';
+            spinner.setAttribute('aria-hidden', 'true');
+            const textoNodo = document.createTextNode(textoCarga);
+            botonActivo.replaceChildren(spinner, textoNodo);
         } else {
-            errorBox.innerText = result.message;
-            errorBox.style.display = 'block';
+            botonesInteractivos.forEach((boton) => {
+                if (boton.dataset.textoOriginal) {
+                    boton.innerHTML = boton.dataset.textoOriginal;
+                }
+            });
         }
-    } catch (error) {
-        errorBox.innerText = 'Error al conectar con el proveedor social.';
-        errorBox.style.display = 'block';
+    };
+
+    const cambiarModo = (modo) => {
+        if (solicitudEnCurso) return;
+
+        const esRegistro = modo === 'register';
+        tabLogin.classList.toggle('active', !esRegistro);
+        tabRegister.classList.toggle('active', esRegistro);
+        tabLogin.setAttribute('aria-selected', String(!esRegistro));
+        tabRegister.setAttribute('aria-selected', String(esRegistro));
+
+        panelLogin.hidden = esRegistro;
+        panelRegister.hidden = !esRegistro;
+
+        document.title = esRegistro ? 'Crear Cuenta | Store MX' : 'Iniciar Sesión | Store MX';
+        limpiarMensaje();
+    };
+
+    const enviarAutenticacion = async (endpoint, payload) => {
+        const response = await fetch(`${API_URL}${endpoint}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        const result = await response.json().catch(() => null);
+
+        if (!response.ok || !result || result.status !== 'success' || !result.data?.token) {
+            const mensajeServidor = result && result.message
+                ? result.message
+                : 'No se pudo completar la autenticación. Intenta de nuevo.';
+            throw new Error(mensajeServidor);
+        }
+
+        return result;
+    };
+
+    const guardarSesionYRedirigir = (data, mensajeExito) => {
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user || {}));
+
+        mostrarMensaje(mensajeExito, 'success');
+        const destino = obtenerRutaDestino();
+
+        // Mantenemos los botones bloqueados durante la transición para evitar envíos duplicados
+        botonesInteractivos.forEach((boton) => {
+            boton.disabled = true;
+        });
+
+        setTimeout(() => {
+            window.location.replace(destino);
+        }, RETRASO_REDIRECCION_MS);
+    };
+
+    const verificarSesionActiva = () => {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            sessionNotice.hidden = true;
+            return;
+        }
+
+        let usuarioGuardado = null;
+        try {
+            usuarioGuardado = JSON.parse(localStorage.getItem('user') || 'null');
+        } catch {
+            usuarioGuardado = null;
+        }
+
+        const identificador = usuarioGuardado?.first_name
+            ? `${usuarioGuardado.first_name} ${usuarioGuardado.last_name || ''}`.trim()
+            : (usuarioGuardado?.email || 'usuario');
+
+        sessionNoticeText.textContent = `Ya tienes una sesión activa como ${identificador}.`;
+        sessionNotice.hidden = false;
+    };
+
+    // Quitar marca de error cuando el usuario corrige el campo
+    document.querySelectorAll('.form-control').forEach((campo) => {
+        campo.addEventListener('input', () => {
+            campo.classList.remove('is-invalid');
+        });
+    });
+
+    // Alternar visibilidad de contraseñas
+    document.querySelectorAll('.btn-toggle-password').forEach((boton) => {
+        boton.addEventListener('click', () => {
+            const inputObjetivo = document.getElementById(boton.dataset.target);
+            if (!inputObjetivo) return;
+
+            const mostrar = inputObjetivo.type === 'password';
+            inputObjetivo.type = mostrar ? 'text' : 'password';
+            boton.textContent = mostrar ? 'Ocultar' : 'Mostrar';
+            boton.setAttribute('aria-pressed', String(mostrar));
+        });
+    });
+
+    // Pestañas Login / Registro
+    tabLogin.addEventListener('click', () => cambiarModo('login'));
+    tabRegister.addEventListener('click', () => cambiarModo('register'));
+
+    // Sesión activa: continuar o cerrar sesión
+    btnContinueSession.addEventListener('click', () => {
+        window.location.replace(obtenerRutaDestino());
+    });
+
+    btnLogoutSession.addEventListener('click', () => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        sessionNotice.hidden = true;
+        mostrarMensaje('Sesión cerrada correctamente.', 'info');
+    });
+
+    // Envío de Inicio de Sesión
+    loginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (solicitudEnCurso) return;
+        limpiarMensaje();
+
+        const emailInput = document.getElementById('login-email');
+        const passwordInput = document.getElementById('login-password');
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+
+        if (!email) {
+            marcarCampoInvalido(emailInput, 'Ingresa tu correo electrónico.');
+            return;
+        }
+        if (!esCorreoValido(email)) {
+            marcarCampoInvalido(emailInput, 'Ingresa un correo electrónico válido.');
+            return;
+        }
+        if (!password) {
+            marcarCampoInvalido(passwordInput, 'Ingresa tu contraseña.');
+            return;
+        }
+
+        establecerCarga(btnLoginSubmit, true, 'Ingresando...');
+        try {
+            const result = await enviarAutenticacion('/login', { email, password });
+            guardarSesionYRedirigir(result.data, '¡Inicio de sesión exitoso! Redirigiendo...');
+        } catch (error) {
+            establecerCarga(btnLoginSubmit, false);
+            const mensaje = error instanceof TypeError
+                ? 'Error de conexión con el servidor. Verifica que la API esté activa.'
+                : error.message;
+            mostrarMensaje(mensaje, 'error');
+        }
+    });
+
+    // Envío de Registro de Usuario
+    registerForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (solicitudEnCurso) return;
+        limpiarMensaje();
+
+        const firstNameInput = document.getElementById('register-first-name');
+        const lastNameInput = document.getElementById('register-last-name');
+        const emailInput = document.getElementById('register-email');
+        const passwordInput = document.getElementById('register-password');
+        const confirmPasswordInput = document.getElementById('register-confirm-password');
+
+        const first_name = firstNameInput.value.trim();
+        const last_name = lastNameInput.value.trim();
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+        const confirmPassword = confirmPasswordInput.value;
+
+        if (!first_name || first_name.length < 2) {
+            marcarCampoInvalido(firstNameInput, 'Ingresa tu nombre (mínimo 2 caracteres).');
+            return;
+        }
+        if (!last_name || last_name.length < 2) {
+            marcarCampoInvalido(lastNameInput, 'Ingresa tu apellido (mínimo 2 caracteres).');
+            return;
+        }
+        if (!email || !esCorreoValido(email)) {
+            marcarCampoInvalido(emailInput, 'Ingresa un correo electrónico válido.');
+            return;
+        }
+        if (!password || password.length < 6) {
+            marcarCampoInvalido(passwordInput, 'La contraseña debe tener al menos 6 caracteres.');
+            return;
+        }
+        if (password !== confirmPassword) {
+            marcarCampoInvalido(confirmPasswordInput, 'Las contraseñas no coinciden.');
+            return;
+        }
+
+        establecerCarga(btnRegisterSubmit, true, 'Creando cuenta...');
+        try {
+            const result = await enviarAutenticacion('/register', {
+                first_name,
+                last_name,
+                email,
+                password
+            });
+            guardarSesionYRedirigir(result.data, '¡Cuenta creada exitosamente! Redirigiendo...');
+        } catch (error) {
+            establecerCarga(btnRegisterSubmit, false);
+            const mensaje = error instanceof TypeError
+                ? 'Error de conexión con el servidor. Verifica que la API esté activa.'
+                : error.message;
+            mostrarMensaje(mensaje, 'error');
+        }
+    });
+
+    // Simulación de OAuth con Google y Facebook para interactuar con la API
+    const manejarInicioSocial = async (provider, boton) => {
+        if (solicitudEnCurso) return;
+        limpiarMensaje();
+
+        const dummySocialUser = {
+            email: `carlos.${provider}@gmail.com`,
+            first_name: 'Carlos',
+            last_name: 'Santana',
+            provider
+        };
+
+        establecerCarga(boton, true, `Conectando con ${provider}...`);
+        try {
+            const result = await enviarAutenticacion('/oauth', dummySocialUser);
+            guardarSesionYRedirigir(
+                result.data,
+                `¡Conectado exitosamente con ${provider.toUpperCase()}! Redirigiendo...`
+            );
+        } catch (error) {
+            establecerCarga(boton, false);
+            const mensaje = error instanceof TypeError
+                ? 'Error de conexión al conectar con el proveedor social.'
+                : error.message;
+            mostrarMensaje(mensaje, 'error');
+        }
+    };
+
+    btnGoogle.addEventListener('click', () => manejarInicioSocial('google', btnGoogle));
+    btnFacebook.addEventListener('click', () => manejarInicioSocial('facebook', btnFacebook));
+
+    // Inicialización según URL (?mode=register o #register) y sesión guardada
+    const modoInicial = new URLSearchParams(window.location.search).get('mode');
+    if (modoInicial === 'register' || window.location.hash === '#register') {
+        cambiarModo('register');
+    } else {
+        cambiarModo('login');
     }
-}
+
+    verificarSesionActiva();
+});
