@@ -1,0 +1,144 @@
+/* frontend/css/theme.css */
+
+:root {
+    /* Paleta de Colores Oficial */
+    --verde-bosque: #1b4332;       /* Color de marca principal */
+    --verde-premium: #2d6a4f;      /* Enfoques y estados activos */
+    --cafe-cuero: #7f5539;         /* Detalles vintage y bordes */
+    --negro-carbon: #1a1a1a;       /* Tipografía y botones principales */
+    --blanco-puro: #ffffff;        /* Fondos de tarjetas y contenedores */
+    --blanco-crema: #f8f9fa;       /* Fondo general estilo retro sutil */
+    --rojo-acento: #bc4749;        /* Errores y alertas */
+    
+    --fuente-principal: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: var(--fuente-principal);
+    background-color: var(--blanco-crema);
+    color: var(--negro-carbon);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.auth-container {
+    background-color: var(--blanco-puro);
+    max-width: 450px;
+    width: 90%;
+    margin: 60px auto;
+    padding: 40px;
+    border-radius: 4px;
+    border-top: 5px solid var(--verde-bosque);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+}
+
+.auth-title {
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--verde-bosque);
+    margin-bottom: 25px;
+    font-weight: 800;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    color: var(--cafe-cuero);
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 15px;
+    transition: border-color 0.2s;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--cafe-cuero);
+}
+
+/* Botones Deportivos */
+.btn-block {
+    width: 100%;
+    padding: 14px;
+    background-color: var(--negro-carbon);
+    color: var(--blanco-puro);
+    border: none;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    margin-top: 10px;
+}
+
+.btn-block:hover {
+    background-color: var(--verde-premium);
+}
+
+/* Divisor para Redes Sociales */
+.divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin: 20px 0;
+    color: #888;
+    font-size: 12px;
+    text-transform: uppercase;
+}
+.divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid #ddd;
+}
+.divider:not(:empty)::before { margin-right: .25em; }
+.divider:not(:empty)::after { margin-left: .25em; }
+
+/* Botones OAuth */
+.btn-oauth {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    background-color: var(--blanco-puro);
+    color: var(--negro-carbon);
+    font-weight: 600;
+    margin-bottom: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: background-color 0.2s;
+}
+
+.btn-oauth:hover {
+    background-color: #eee;
+}
+
+.alert-error {
+    background-color: #fceade;
+    color: var(--rojo-acento);
+    padding: 10px;
+    border-left: 4px solid var(--rojo-acento);
+    margin-bottom: 20px;
+    font-size: 14px;
+    display: none;
+}
