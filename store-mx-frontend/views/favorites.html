@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tus productos favoritos guardados en Store MX.">
+    <title>Mis Favoritos | Store MX</title>
+    <link rel="stylesheet" href="../css/theme.css">
+</head>
+<body data-page="favorites.html">
+    <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
+    <header id="app-navbar"></header>
+
+    <main id="contenido-principal" class="catalog-main" tabindex="-1">
+        <section class="catalog-hero" aria-labelledby="favorites-title">
+            <div class="home-container">
+                <p class="hero-eyebrow">Lista de deseos Store MX</p>
+                <h1 id="favorites-title" class="catalog-hero-title">Mis favoritos</h1>
+                <p class="catalog-hero-subtitle">
+                    Guarda las bicicletas, refacciones y accesorios que te interesan para revisarlos o agregarlos a tu carrito.
+                </p>
+            </div>
+        </section>
+
+        <section class="home-container catalog-section" aria-label="Productos guardados en favoritos">
+            <div class="catalog-status-bar">
+                <p id="favorites-count" class="catalog-count" aria-live="polite">Cargando favoritos...</p>
+                <a class="product-back-link" href="catalog.html">← Explorar catálogo</a>
+            </div>
+
+            <div id="favorites-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+            <div id="favorites-loading" class="catalog-loading" role="status" aria-live="polite">
+                <span class="spinner-dark" aria-hidden="true"></span>
+                <span>Cargando tus productos favoritos...</span>
+            </div>
+
+            <section id="favorites-empty" class="catalog-empty" hidden>
+                <h2>Aún no tienes favoritos guardados</h2>
+                <p>
+                    Explora el catálogo y presiona el botón Favorito en los productos que quieras conservar aquí.
+                </p>
+                <a class="btn-nav btn-nav-primary" href="catalog.html">Explorar catálogo</a>
+            </section>
+
+            <div id="favorites-grid" class="catalog-grid" aria-live="polite"></div>
+        </section>
+    </main>
+
+    <footer id="app-footer"></footer>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/layout.js"></script>
+    <script src="../js/favorites.js"></script>
+</body>
+</html>

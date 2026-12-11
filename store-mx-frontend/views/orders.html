@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Historial y seguimiento de pedidos realizados en Store MX.">
+    <title>Mis Pedidos | Store MX</title>
+    <link rel="stylesheet" href="../css/theme.css">
+</head>
+<body data-page="orders.html">
+    <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
+    <header id="app-navbar"></header>
+
+    <main id="contenido-principal" class="orders-main" tabindex="-1">
+        <section class="catalog-hero" aria-labelledby="orders-title">
+            <div class="home-container">
+                <p class="hero-eyebrow">Seguimiento Store MX</p>
+                <h1 id="orders-title" class="catalog-hero-title">Mis pedidos</h1>
+                <p class="catalog-hero-subtitle">
+                    Consulta el estado de tus compras, código de seguimiento y desglose de productos.
+                </p>
+            </div>
+        </section>
+
+        <section class="home-container orders-section" aria-label="Historial de pedidos">
+            <div id="orders-filter-bar" class="orders-filter-bar" role="group" aria-label="Filtrar por estado">
+                <button type="button" class="orders-filter-btn is-active" data-filter="todos" aria-pressed="true">
+                    Todos
+                </button>
+                <button type="button" class="orders-filter-btn" data-filter="pendiente" aria-pressed="false">
+                    Pendientes
+                </button>
+                <button type="button" class="orders-filter-btn" data-filter="en-proceso" aria-pressed="false">
+                    Pagados / En proceso
+                </button>
+                <button type="button" class="orders-filter-btn" data-filter="entregado" aria-pressed="false">
+                    Entregados
+                </button>
+                <button type="button" class="orders-filter-btn" data-filter="cancelado" aria-pressed="false">
+                    Cancelados
+                </button>
+            </div>
+
+            <div class="catalog-status-bar">
+                <p id="orders-count" class="catalog-count" aria-live="polite">Cargando pedidos...</p>
+            </div>
+
+            <div id="orders-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+            <div id="orders-loading" class="catalog-loading" role="status" aria-live="polite">
+                <span class="spinner-dark" aria-hidden="true"></span>
+                <span>Cargando tu historial de pedidos...</span>
+            </div>
+
+            <section id="orders-empty" class="catalog-empty" hidden>
+                <h2 id="orders-empty-title">Aún no tienes pedidos</h2>
+                <p id="orders-empty-message">
+                    Explora nuestro catálogo de bicicletas, refacciones y accesorios para realizar tu primera compra.
+                </p>
+                <div class="checkout-success-actions">
+                    <a class="btn-nav btn-nav-primary" href="catalog.html">Explorar catálogo</a>
+                    <button type="button" id="btn-orders-show-all" class="catalog-clear-btn" hidden>
+                        Ver todos los pedidos
+                    </button>
+                </div>
+            </section>
+
+            <div id="orders-list" class="orders-list" aria-live="polite"></div>
+        </section>
+    </main>
+
+    <!-- Modal de detalle completo del pedido -->
+    <div id="order-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="order-modal"
+            class="blog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="order-modal-title"
+            tabindex="-1"
+        >
+            <header class="blog-modal-header">
+                <div>
+                    <span id="order-modal-status" class="order-status-badge"></span>
+                    <h2 id="order-modal-title" class="blog-modal-title"></h2>
+                    <div id="order-modal-meta" class="blog-modal-meta"></div>
+                </div>
+                <button
+                    type="button"
+                    id="order-modal-close"
+                    class="blog-modal-close"
+                    aria-label="Cerrar detalle del pedido"
+                >
+                    ×
+                </button>
+            </header>
+
+            <div id="order-modal-info" class="checkout-success-details"></div>
+
+            <section aria-labelledby="order-modal-items-title">
+                <h3 id="order-modal-items-title" class="blog-comments-title">Productos del pedido</h3>
+                <table class="order-items-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Cantidad</th>
+                            <th>Precio unitario</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="order-modal-items-body"></tbody>
+                </table>
+
+                <div class="order-modal-total-row">
+                    <span>Total del pedido</span>
+                    <strong id="order-modal-total">$0.00</strong>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <footer id="app-footer"></footer>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/layout.js"></script>
+    <script src="../js/orders.js"></script>
+</body>
+</html>

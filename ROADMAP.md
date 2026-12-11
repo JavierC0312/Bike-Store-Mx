@@ -35,7 +35,9 @@ Este documento refleja el estado real de desarrollo del proyecto para guiar el t
 - [x] Backend: Endpoints de carrito (`/api/v1/cart`), órdenes (`/api/v1/orders`) e intenciones/webhooks de pago (`/api/v1/payments`).
 - [x] Frontend: Vista de Carrito (`views/cart.html` + `js/cart.js`) para agregar, eliminar, actualizar cantidades y calcular totales.
 - [x] Frontend: Flujo de Checkout y selección de pasarela (Stripe, PayPal, Mercado Pago).
-- [ ] Frontend: Vista de Favoritos (`views/favorites.html`), Perfil de usuario y Seguimiento de Pedidos (`views/orders.html`) con estados (`pendiente`, `confirmado`, `preparando`, `enviado`, `entregado`, `cancelado`).
+- [x] Frontend: Seguimiento de Pedidos (`views/orders.html` + `js/orders.js`) con estados (`pendiente`, `confirmado`, `preparando`, `enviado`, `entregado`, `cancelado`).
+- [x] Frontend: Vista de Favoritos (`views/favorites.html` + `js/favorites.js`).
+- [ ] Frontend: Perfil de usuario.
 
 #### Bloque 4 — Soporte, Chat y Blog Comunitario (Fase 8 + Fase 9)
 - [x] Backend: Endpoints de tickets/mensajes (`/api/v1/tickets`) y blog/comentarios con aprobación administrativa (`/api/v1/blog`).
