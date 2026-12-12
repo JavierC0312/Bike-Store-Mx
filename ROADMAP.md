@@ -53,5 +53,5 @@ Este documento refleja el estado real de desarrollo del proyecto para guiar el t
 ---
 
 ### Cierre del Proyecto
-- [ ] **Fase 12: Pruebas** — Verificación integral end-to-end por cada rol (Visitante, Cliente, Vendedor, Admin, Técnico), responsividad móvil y manejo de errores.
+- [x] **Fase 12: Pruebas** — Verificación integral end-to-end por cada rol (Visitante, Cliente, Vendedor, Admin, Técnico), responsividad móvil y manejo de errores.
 - [ ] **Fase 13: Despliegue** — Configuración de entorno de producción, variables seguras y publicación.
