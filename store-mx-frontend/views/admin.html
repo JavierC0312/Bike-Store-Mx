@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Panel Administrativo Store MX: gestión de usuarios, roles, productos, blog, tickets y pedidos.">
-    <title>Panel Administrativo | Store MX</title>
+    <meta name="description" content="Panel Administrativo Bike Store MX: gestión de usuarios, roles, productos, blog, tickets y pedidos.">
+    <title>Panel Administrativo | Bike Store MX</title>
     <link rel="stylesheet" href="../css/theme.css">
 </head>
 <body data-page="admin.html">
@@ -14,7 +14,7 @@
     <main id="contenido-principal" class="panel-main" tabindex="-1">
         <section class="catalog-hero" aria-labelledby="admin-title">
             <div class="home-container">
-                <p class="hero-eyebrow">Administración Store MX</p>
+                <p class="hero-eyebrow">Administración Bike Store MX</p>
                 <h1 id="admin-title" class="catalog-hero-title">Panel administrativo</h1>
                 <p class="catalog-hero-subtitle">
                     Supervisa usuarios, vendedores, roles, catálogo de productos, publicaciones del blog, tickets y pedidos.
@@ -117,7 +117,7 @@
                     <section class="panel-card" aria-labelledby="admin-roles-summary-title">
                         <h2 id="admin-roles-summary-title" class="support-panel-title">Distribución por rol</h2>
                         <p class="support-panel-subtitle">
-                            Conteo actual de cuentas registradas en Store MX según su nivel de acceso.
+                            Conteo actual de cuentas registradas en Bike Store MX según su nivel de acceso.
                         </p>
                         <div class="panel-table-wrap">
                             <table class="panel-table">
@@ -309,6 +309,11 @@
                                 Aprobar publicación
                             </button>
                         </form>
+
+                        <div class="checkout-block">
+                            <h3 class="support-panel-title">Pendientes registrados en sesión</h3>
+                            <div id="admin-pending-blog-list" class="tickets-list" aria-live="polite"></div>
+                        </div>
                     </section>
 
                     <section class="panel-card" aria-labelledby="admin-approved-posts-title">
@@ -499,7 +504,7 @@
                             id="prod-brand"
                             class="form-control"
                             required
-                            placeholder="Ej. Store MX / Trek"
+                            placeholder="Ej. Bike Store MX / Trek"
                             aria-describedby="prod-brand-error"
                         >
                         <small id="prod-brand-error" class="field-error"></small>

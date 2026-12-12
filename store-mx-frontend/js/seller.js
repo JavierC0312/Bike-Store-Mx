@@ -1,4 +1,4 @@
-// store-mx-frontend/js/seller.js
+// Bike Store MX-frontend/js/seller.js
 // Lógica del Panel de Vendedor (role_id === 3): tickets y chat con clientes, actualización de pedidos y publicaciones.
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -545,7 +545,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const autor = post?.users?.first_name || usuarioActual?.first_name || 'Vendedor';
             const meta = document.createElement('span');
             meta.className = 'ticket-card-folio';
-            meta.textContent = `Autor: ${autor}`;
+            meta.textContent = `ID: ${post.id} · Autor: ${autor}`;
 
             const title = document.createElement('h3');
             title.className = 'ticket-card-subject';
@@ -574,6 +574,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 link.href = Auth.resolverRutaVista(`blog.html?post=${encodeURIComponent(post.slug || post.id)}`);
                 link.textContent = 'Ver en blog';
                 footer.appendChild(link);
+            } else {
+                const copyBtn = document.createElement('button');
+                copyBtn.type = 'button';
+                copyBtn.className = 'panel-action-btn';
+                copyBtn.textContent = 'Copiar ID';
+                copyBtn.addEventListener('click', () => {
+                    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                        navigator.clipboard.writeText(String(post.id)).catch(() => {});
+                    }
+                    notificar(`ID de blog copiado: ${post.id}`, 'info');
+                });
+                footer.appendChild(copyBtn);
             }
 
             card.append(header, footer);
@@ -764,24 +776,40 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const res = await API.post('/blog', { title, content });
             const creado = res?.data;
-            const pendientes = leerPostsPendientes();
-            pendientes.unshift({
+            const nuevoRegistro = {
                 id: creado?.id || Date.now(),
                 slug: creado?.slug || '',
                 title: creado?.title || title,
+                author: usuarioActual?.first_name || 'Vendedor',
                 created_at: creado?.created_at || new Date().toISOString(),
                 users: { first_name: usuarioActual?.first_name || 'Vendedor' }
-            });
+            };
+            const pendientes = leerPostsPendientes();
+            pendientes.unshift(nuevoRegistro);
             guardarPostsPendientes(pendientes);
+
+            if (creado?.id !== undefined && creado?.id !== null) {
+                try {
+                    const rawCola = localStorage.getItem('storemx_blog_pending_queue');
+                    const cola = rawCola ? JSON.parse(rawCola) : [];
+                    const listaCola = Array.isArray(cola) ? cola.filter((p) => String(p.id) !== String(creado.id)) : [];
+                    listaCola.unshift(nuevoRegistro);
+                    localStorage.setItem('storemx_blog_pending_queue', JSON.stringify(listaCola.slice(0, 25)));
+                } catch {
+                    // Ignorar si localStorage no está disponible
+                }
+            }
+
             renderizarPublicaciones();
 
             blogForm.reset();
+            const idTexto = creado?.id ? ` ID de blog: ${creado.id}.` : '';
             mostrarBanner(
                 blogFeedbackEl,
-                res?.message || 'Publicación enviada a revisión administrativa.',
+                `${res?.message || 'Publicación enviada a revisión administrativa.'}${idTexto}`,
                 'success'
             );
-            notificar('Artículo enviado a revisión.', 'success');
+            notificar(creado?.id ? `Artículo enviado (ID: ${creado.id}).` : 'Artículo enviado a revisión.', 'success');
         } catch (error) {
             const mensaje = error instanceof TypeError
                 ? 'Error de conexión con el servidor.'

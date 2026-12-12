@@ -1,4 +1,4 @@
-// store-mx-frontend/js/orders.js
+// Bike Store MX-frontend/js/orders.js
 // Lógica de historial y seguimiento de pedidos del cliente (role_id === 2).
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -124,7 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (items.length === 0) return 'Sin artículos detallados';
 
         const totalPiezas = items.reduce((acc, item) => acc + (Number(item.quantity) || 1), 0);
-        const primero = items[0]?.products?.name || 'Producto Store MX';
+        const primero = items[0]?.products?.name || 'Producto Bike Store MX';
         if (items.length === 1) {
             return `${totalPiezas} ${totalPiezas === 1 ? 'pieza' : 'piezas'} (${primero})`;
         }
@@ -194,7 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             items.forEach((item) => {
                 const tr = document.createElement('tr');
-                const nombre = item?.products?.name || 'Producto Store MX';
+                const nombre = item?.products?.name || 'Producto Bike Store MX';
                 const cantidad = Math.max(1, Number(item.quantity) || 1);
                 const precioUnitarioRaw = item.price_at_purchase ?? item?.products?.price;
                 const tienePrecio = precioUnitarioRaw !== undefined && precioUnitarioRaw !== null;

@@ -1,4 +1,4 @@
-// store-mx-frontend/js/blog.js
+// Bike Store MX-frontend/js/blog.js
 // Lógica del blog comunitario: listado público, filtros, lector completo en modal, comentarios y creación para vendedores.
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const obtenerAutor = (post) => {
-        return post?.users?.first_name || post?.author_name || 'Equipo Store MX';
+        return post?.users?.first_name || post?.author_name || 'Equipo Bike Store MX';
     };
 
     const formatearFecha = (fechaIso) => {
@@ -131,7 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const eyebrow = document.createElement('span');
         eyebrow.className = 'blog-card-fallback-eyebrow';
-        eyebrow.textContent = `Store MX · ${tema}`;
+        eyebrow.textContent = `Bike Store MX · ${tema}`;
 
         const titulo = document.createElement('span');
         titulo.className = 'blog-card-fallback-title';
@@ -198,7 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const autor = document.createElement('span');
             autor.className = 'review-author';
-            autor.textContent = comentario?.users?.first_name || comentario?.author || 'Cliente Store MX';
+            autor.textContent = comentario?.users?.first_name || comentario?.author || 'Cliente Bike Store MX';
 
             const fecha = document.createElement('time');
             fecha.className = 'review-date';
@@ -255,7 +255,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         modalMetaEl.replaceChildren(autorSpan, fechaSpan, lecturaSpan);
 
-        if (post.image_url && typeof post.image_url === 'string' && post.image_url.trim()) {
+        if (UI && typeof UI.aplicarImagenSegura === 'function') {
+            const img = document.createElement('img');
+            img.className = 'blog-modal-image';
+            img.alt = post.title || 'Imagen del artículo';
+            img.decoding = 'async';
+            UI.aplicarImagenSegura(img, post.image_url, tema);
+            modalMediaEl.replaceChildren(img);
+            modalMediaEl.hidden = false;
+        } else if (post.image_url && typeof post.image_url === 'string' && post.image_url.trim()) {
             const img = document.createElement('img');
             img.className = 'blog-modal-image';
             img.src = post.image_url.trim();
@@ -321,11 +329,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const media = document.createElement('div');
         media.className = 'blog-card-media';
 
-        if (post.image_url && typeof post.image_url === 'string' && post.image_url.trim()) {
+        if (UI && typeof UI.aplicarImagenSegura === 'function') {
+            const img = document.createElement('img');
+            img.className = 'blog-card-image';
+            img.alt = post.title || 'Artículo Bike Store MX';
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            UI.aplicarImagenSegura(img, post.image_url, tema);
+            media.appendChild(img);
+        } else if (post.image_url && typeof post.image_url === 'string' && post.image_url.trim()) {
             const img = document.createElement('img');
             img.className = 'blog-card-image';
             img.src = post.image_url.trim();
-            img.alt = post.title || 'Artículo Store MX';
+            img.alt = post.title || 'Artículo Bike Store MX';
             img.loading = 'lazy';
             img.decoding = 'async';
             img.addEventListener('error', () => {
@@ -589,13 +605,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const res = await API.post('/blog', { title, content });
+            const creado = res?.data;
+            if (creado?.id !== undefined && creado?.id !== null) {
+                try {
+                    const rawCola = localStorage.getItem('storemx_blog_pending_queue');
+                    const cola = rawCola ? JSON.parse(rawCola) : [];
+                    const usuario = Auth.obtenerUsuario();
+                    const listaCola = Array.isArray(cola) ? cola.filter((p) => String(p.id) !== String(creado.id)) : [];
+                    listaCola.unshift({
+                        id: creado.id,
+                        slug: creado.slug || '',
+                        title: creado.title || title,
+                        author: usuario?.first_name || 'Vendedor',
+                        created_at: creado.created_at || new Date().toISOString()
+                    });
+                    localStorage.setItem('storemx_blog_pending_queue', JSON.stringify(listaCola.slice(0, 25)));
+                } catch {
+                    // Ignorar si localStorage no está disponible
+                }
+            }
             sellerForm.reset();
+            const idTexto = creado?.id ? ` ID de blog: ${creado.id}.` : '';
             mostrarBanner(
                 sellerFeedback,
-                res?.message || 'Publicación enviada a revisión. Un administrador debe aprobarla para que sea visible.',
+                `${res?.message || 'Publicación enviada a revisión.'}${idTexto} Un administrador debe aprobarla para que sea visible.`,
                 'success'
             );
-            notificar('Artículo enviado a revisión.', 'success');
+            notificar(creado?.id ? `Artículo #${creado.id} enviado a revisión.` : 'Artículo enviado a revisión.', 'success');
         } catch (error) {
             mostrarBanner(sellerFeedback, error.message || 'No se pudo enviar el artículo.', 'error');
         } finally {

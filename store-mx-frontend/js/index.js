@@ -139,9 +139,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const correo = document.getElementById('contact-email').value.trim();
         const motivo = document.getElementById('contact-topic').value;
         const mensaje = mensajeInput.value.trim();
-        const asunto = `[Store MX] ${motivo} - ${nombre}`;
+        const asunto = `[Bike Store MX] ${motivo} - ${nombre}`;
         const cuerpo = [
-            'Hola, equipo de Store MX:',
+            'Hola, equipo de Bike Store MX:',
             '',
             mensaje,
             '',
@@ -160,4 +160,37 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     actualizarContador();
+
+    const cargarMetricasInicio = async () => {
+        const API = window.StoreMX?.API;
+        const Charts = window.StoreMX?.Charts;
+        if (!API || !Charts) return;
+
+        const [resProductos, resBlog] = await Promise.all([
+            API.get('/products', { conAuth: false }).catch(() => null),
+            API.get('/blog', { conAuth: false }).catch(() => null)
+        ]);
+
+        const productos = Array.isArray(resProductos?.data) ? resProductos.data : [];
+        const articulos = Array.isArray(resBlog?.data) ? resBlog.data : [];
+        Charts.renderizarInicio(productos, articulos);
+    };
+
+    cargarMetricasInicio();
+
+    // Transición suave de imágenes de fondo al desplazarse entre secciones
+    const seccionesInicio = Array.from(document.querySelectorAll('.home-section'));
+    if ('IntersectionObserver' in window && seccionesInicio.length > 0) {
+        const observador = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    entry.target.classList.toggle('is-in-view', entry.isIntersecting);
+                });
+            },
+            { threshold: 0.18 }
+        );
+        seccionesInicio.forEach((sec) => observador.observe(sec));
+    } else {
+        seccionesInicio.forEach((sec) => sec.classList.add('is-in-view'));
+    }
 });

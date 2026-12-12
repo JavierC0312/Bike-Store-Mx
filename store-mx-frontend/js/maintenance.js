@@ -1,4 +1,4 @@
-// store-mx-frontend/js/maintenance.js
+// Bike Store MX-frontend/js/maintenance.js
 // Lógica del Panel Técnico de Mantenimiento (role_id === 5): salud del sistema, latencia BD, APIs y logs.
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -308,8 +308,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 medirEndpoint('Blog comunitario', '/blog', { conAuth: false })
             ]);
 
+            const modulosResultados = [resApiHealth, resAdminHealth, resLogs, resProducts, resBlog];
             renderizarSalud(resAdminHealth);
-            renderizarModulos([resApiHealth, resAdminHealth, resLogs, resProducts, resBlog]);
+            renderizarModulos(modulosResultados);
 
             logsLoadingEl.hidden = true;
             if (resLogs.ok) {
@@ -321,6 +322,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 logsCountEl.textContent = 'No se pudieron cargar los logs';
                 mostrarBanner(logsFeedbackEl, resLogs.error || 'Error al consultar system_logs.', 'error');
             }
+
+            window.StoreMX?.Charts?.renderizarMantenimiento(
+                modulosResultados,
+                resAdminHealth.ok ? resAdminHealth.data?.data : null,
+                logs
+            );
 
             lastUpdatedEl.textContent = `Última actualización: ${formatearFecha(new Date().toISOString())}`;
 

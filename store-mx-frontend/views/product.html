@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Detalle de producto, especificaciones y reseñas en Store MX.">
-    <title>Detalle de Producto | Store MX</title>
+    <meta name="description" content="Detalle de producto, especificaciones y reseñas en Bike Store MX.">
+    <title>Detalle de Producto | Bike Store MX</title>
     <link rel="stylesheet" href="../css/theme.css">
 </head>
 <body data-page="catalog.html">
@@ -105,6 +105,17 @@
                 </div>
             </article>
 
+            <section id="product-chart-card" class="chart-card catalog-chart-panel" hidden>
+                <h2 class="chart-card-title">Comparativa de precio en su categoría</h2>
+                <p class="chart-card-subtitle">
+                    Precio actual del producto frente al promedio de su categoría en el catálogo.
+                </p>
+                <div class="chart-canvas-wrap">
+                    <canvas id="product-comparison-chart" aria-label="Gráfico comparativo de precio"></canvas>
+                </div>
+                <p id="product-chart-fallback" class="chart-fallback-text" hidden></p>
+            </section>
+
             <section
                 id="product-reviews-section"
                 class="product-reviews-section"
@@ -163,8 +174,10 @@
 
     <footer id="app-footer"></footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
     <script src="../js/api.js"></script>
     <script src="../js/layout.js"></script>
+    <script src="../js/charts.js"></script>
     <script src="../js/product.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-// store-mx-frontend/js/auth.js
+// Bike Store MX-frontend/js/auth.js
 
 const RUTA_DESTINO_POR_DEFECTO = 'catalog.html';
 const RETRASO_REDIRECCION_MS = 1000;
@@ -107,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
         panelLogin.hidden = esRegistro;
         panelRegister.hidden = !esRegistro;
 
-        document.title = esRegistro ? 'Crear Cuenta | Store MX' : 'Iniciar Sesión | Store MX';
+        document.title = esRegistro ? 'Crear Cuenta | Bike Store MX' : 'Iniciar Sesión | Bike Store MX';
         limpiarMensaje();
     };
 

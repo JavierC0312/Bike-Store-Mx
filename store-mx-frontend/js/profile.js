@@ -1,4 +1,4 @@
-// store-mx-frontend/js/profile.js
+// Bike Store MX-frontend/js/profile.js
 // Lógica de Perfil de usuario: verificación de sesión en /auth/perfil, resumen y actualización de datos.
 
 document.addEventListener('DOMContentLoaded', () => {

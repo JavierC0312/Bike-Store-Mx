@@ -1,4 +1,4 @@
-// store-mx-frontend/js/checkout.js
+// Bike Store MX-frontend/js/checkout.js
 // Lógica de checkout: protección de ruta (cliente), resumen de carrito, validación de envío y pasarela de pago.
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -223,7 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const left = document.createElement('div');
             const nameSpan = document.createElement('span');
             nameSpan.className = 'checkout-summary-item-name';
-            nameSpan.textContent = prod.name || 'Producto Store MX';
+            nameSpan.textContent = prod.name || 'Producto Bike Store MX';
 
             const qtySpan = document.createElement('span');
             qtySpan.className = 'checkout-summary-item-qty';

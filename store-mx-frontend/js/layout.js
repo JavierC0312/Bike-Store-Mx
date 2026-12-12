@@ -1,4 +1,4 @@
-// store-mx-frontend/js/layout.js
+// Bike Store MX-frontend/js/layout.js
 // Componentes base compartidos: barra de navegación dinámica por sesión/rol, footer y notificaciones visuales.
 
 (function (global) {
@@ -12,6 +12,71 @@
             return auth.resolverRutaVista(archivo);
         }
         return global.location?.pathname?.includes('/views/') ? archivo : `views/${archivo}`;
+    };
+
+    const resolverRutaAsset = (rutaRelativa) => {
+        const limpia = String(rutaRelativa || '').replace(/^\/+/, '');
+        return global.location?.pathname?.includes('/views/') ? `../${limpia}` : limpia;
+    };
+
+    const obtenerImagenPorCategoria = (categoria = '') => {
+        const clave = String(categoria || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .trim();
+
+        if (clave.includes('ropa') || clave.includes('jersey') || clave.includes('guante')) {
+            return resolverRutaAsset('assets/img/cat-ropa.jpg');
+        }
+        if (clave.includes('refaccion') || clave.includes('componente') || clave.includes('taller')) {
+            return resolverRutaAsset('assets/img/cat-refacciones.webp');
+        }
+        if (clave.includes('accesorio') || clave.includes('casco') || clave.includes('luz')) {
+            return resolverRutaAsset('assets/img/cat-accesorios.webp');
+        }
+        if (clave.includes('mecanica')) {
+            return resolverRutaAsset('assets/img/blog-mecanica.jpg');
+        }
+        if (clave.includes('montana')) {
+            return resolverRutaAsset('assets/img/blog-montana.jpg');
+        }
+        if (clave.includes('ruta')) {
+            return resolverRutaAsset('assets/img/blog-ruta.jpg');
+        }
+        if (clave.includes('blog') || clave.includes('comunidad') || clave.includes('urbano')) {
+            return resolverRutaAsset('assets/img/banner-taller.jpg');
+        }
+        if (clave.includes('bicicleta')) {
+            return resolverRutaAsset('assets/img/cat-bicicletas.webp');
+        }
+        return resolverRutaAsset('assets/img/hero-bike.webp');
+    };
+
+    const aplicarImagenSegura = (imgEl, urlPrincipal, categoria = '') => {
+        if (!imgEl) return;
+        const fallbackUrl = obtenerImagenPorCategoria(categoria);
+        const srcLimpio = typeof urlPrincipal === 'string' ? urlPrincipal.trim() : '';
+
+        imgEl.addEventListener('error', () => {
+            if (imgEl.dataset.fallbackApplied === 'true') return;
+            imgEl.dataset.fallbackApplied = 'true';
+            imgEl.src = fallbackUrl;
+        });
+
+        imgEl.src = srcLimpio || fallbackUrl;
+    };
+
+    const crearLogoMarca = (claseImagen) => {
+        const logo = document.createElement('img');
+        logo.className = claseImagen;
+        logo.src = resolverRutaAsset('assets/img/logo-bike-store-mx.webp');
+        logo.alt = 'Logo Bike Store MX';
+        logo.decoding = 'async';
+        logo.addEventListener('error', () => {
+            logo.hidden = true;
+        });
+        return logo;
     };
 
     const obtenerArchivoActual = () => {
@@ -127,7 +192,8 @@
         const brand = crearElemento('a', 'navbar-brand');
         brand.href = resolverRuta('index.html');
         brand.append(
-            document.createTextNode('STORE '),
+            crearLogoMarca('navbar-brand-logo'),
+            document.createTextNode('BIKE STORE '),
             crearElemento('span', 'navbar-brand-accent', 'MX')
         );
 
@@ -221,7 +287,8 @@
         const colMarca = crearElemento('div');
         const brandTitle = crearElemento('p', 'footer-brand');
         brandTitle.append(
-            document.createTextNode('STORE '),
+            crearLogoMarca('footer-brand-logo'),
+            document.createTextNode('BIKE STORE '),
             crearElemento('span', 'footer-brand-accent', 'MX')
         );
         const descripcion = crearElemento(
@@ -269,7 +336,7 @@
         const anio = new Date().getFullYear();
         const bottom = crearElemento('div', 'footer-bottom');
         bottom.append(
-            crearElemento('span', '', `© ${anio} Store MX. Todos los derechos reservados.`),
+            crearElemento('span', '', `© ${anio} Bike Store MX. Todos los derechos reservados.`),
             crearElemento('span', '', 'Ciclismo urbano, ruta y montaña')
         );
 
@@ -311,6 +378,9 @@
         mostrarToast,
         renderizarNavbar,
         renderizarFooter,
-        inicializarLayout
+        inicializarLayout,
+        obtenerImagenPorCategoria,
+        aplicarImagenSegura,
+        resolverRutaAsset
     };
 })(window);

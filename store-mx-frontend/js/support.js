@@ -1,4 +1,4 @@
-// store-mx-frontend/js/support.js
+// Bike Store MX-frontend/js/support.js
 // Lógica del Centro de Soporte del cliente (role_id === 2): creación de tickets, historial y chat con soporte.
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -199,8 +199,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 remitente.textContent = msg?.users?.first_name ? `${msg.users.first_name} (Tú)` : 'Tú';
             } else {
                 remitente.textContent = msg?.users?.first_name
-                    ? `${msg.users.first_name} · Soporte Store MX`
-                    : 'Soporte Store MX';
+                    ? `${msg.users.first_name} · Soporte Bike Store MX`
+                    : 'Soporte Bike Store MX';
             }
 
             const fecha = document.createElement('time');

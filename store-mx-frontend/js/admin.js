@@ -1,4 +1,4 @@
-// store-mx-frontend/js/admin.js
+// Bike Store MX-frontend/js/admin.js
 // Lógica del Panel Administrativo (role_id === 4): estadísticas, usuarios/roles, productos, blog, tickets y pedidos.
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -97,6 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const postIdInput = document.getElementById('admin-post-id');
     const postIdError = document.getElementById('admin-post-id-error');
     const blogFeedbackEl = document.getElementById('admin-blog-feedback');
+    const pendingBlogListEl = document.getElementById('admin-pending-blog-list');
     const blogListEl = document.getElementById('admin-blog-list');
 
     // Modal confirmar aprobación
@@ -523,7 +524,99 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // ================= BLOG (APROBACIÓN) =================
+    const leerColaPendientesBlog = () => {
+        try {
+            const raw = localStorage.getItem('storemx_blog_pending_queue');
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch {
+            return [];
+        }
+    };
+
+    const guardarColaPendientesBlog = (lista) => {
+        try {
+            localStorage.setItem('storemx_blog_pending_queue', JSON.stringify(lista.slice(0, 25)));
+        } catch {
+            // Ignorar si localStorage no está disponible
+        }
+    };
+
+    const renderizarPendientesBlog = () => {
+        if (!pendingBlogListEl) return;
+
+        const pendientes = leerColaPendientesBlog().filter((pend) => {
+            return !postsBlog.some(
+                (aprobado) => String(aprobado.id) === String(pend.id) || (pend.slug && String(aprobado.slug) === String(pend.slug))
+            );
+        });
+        guardarColaPendientesBlog(pendientes);
+
+        if (pendientes.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'review-empty';
+            empty.textContent = 'No hay publicaciones pendientes registradas en este navegador. Puedes pegar cualquier ID arriba para aprobarlo.';
+            pendingBlogListEl.replaceChildren(empty);
+            return;
+        }
+
+        const fragmento = document.createDocumentFragment();
+        pendientes.forEach((post) => {
+            const card = document.createElement('article');
+            card.className = 'ticket-card';
+
+            const header = document.createElement('div');
+            header.className = 'ticket-card-header';
+
+            const wrap = document.createElement('div');
+            const meta = document.createElement('span');
+            meta.className = 'ticket-card-folio';
+            meta.textContent = `ID: ${post.id} · Autor: ${post.author || post?.users?.first_name || 'Vendedor'}`;
+
+            const title = document.createElement('h4');
+            title.className = 'ticket-card-subject';
+            title.textContent = post.title || 'Artículo pendiente';
+
+            wrap.append(meta, title);
+
+            const badge = document.createElement('span');
+            badge.className = 'order-status-badge ticket-status-revision';
+            badge.textContent = 'Pendiente';
+
+            header.append(wrap, badge);
+
+            const footer = document.createElement('div');
+            footer.className = 'ticket-card-footer';
+
+            const useBtn = document.createElement('button');
+            useBtn.type = 'button';
+            useBtn.className = 'panel-action-btn';
+            useBtn.textContent = 'Usar ID';
+            useBtn.addEventListener('click', () => {
+                postIdInput.value = String(post.id);
+                postIdInput.focus();
+            });
+
+            const approveBtn = document.createElement('button');
+            approveBtn.type = 'button';
+            approveBtn.className = 'btn-nav btn-nav-primary';
+            approveBtn.textContent = 'Aprobar';
+            approveBtn.addEventListener('click', () => {
+                postIdPendienteAprobar = String(post.id);
+                approveModalText.textContent = `Se autorizará la publicación "${post.title}" (ID: ${post.id}) para que sea visible en el blog.`;
+                abrirModal(approveModalBackdrop, approveModal, approveBtn);
+            });
+
+            footer.append(useBtn, approveBtn);
+            card.append(header, footer);
+            fragmento.appendChild(card);
+        });
+
+        pendingBlogListEl.replaceChildren(fragmento);
+    };
+
     const renderizarBlog = () => {
+        renderizarPendientesBlog();
         if (postsBlog.length === 0) {
             const empty = document.createElement('p');
             empty.className = 'review-empty';
@@ -543,7 +636,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const wrap = document.createElement('div');
             const meta = document.createElement('span');
             meta.className = 'ticket-card-folio';
-            meta.textContent = `ID #${post.id} · Autor: ${post?.users?.first_name || 'Equipo Store MX'}`;
+            meta.textContent = `ID #${post.id} · Autor: ${post?.users?.first_name || 'Equipo Bike Store MX'}`;
 
             const title = document.createElement('h3');
             title.className = 'ticket-card-subject';
@@ -883,6 +976,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const res = await API.patch(`/blog/${encodeURIComponent(postIdPendienteAprobar)}/approve`);
+            const restantes = leerColaPendientesBlog().filter(
+                (p) => String(p.id) !== String(postIdPendienteAprobar)
+            );
+            guardarColaPendientesBlog(restantes);
             cerrarModal(approveModalBackdrop);
             approvePostForm.reset();
             mostrarBanner(blogFeedbackEl, res?.message || 'Publicación aprobada y visible.', 'success');

@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Panel Técnico de Mantenimiento Store MX: salud del sistema, latencia de base de datos, módulos y logs.">
-    <title>Panel Técnico | Store MX</title>
+    <meta name="description" content="Panel Técnico de Mantenimiento Bike Store MX: salud del sistema, latencia de base de datos, módulos y logs.">
+    <title>Panel Técnico | Bike Store MX</title>
     <link rel="stylesheet" href="../css/theme.css">
 </head>
 <body data-page="maintenance.html">
@@ -14,7 +14,7 @@
     <main id="contenido-principal" class="panel-main" tabindex="-1">
         <section class="catalog-hero" aria-labelledby="maintenance-title">
             <div class="home-container">
-                <p class="hero-eyebrow">Mantenimiento Store MX</p>
+                <p class="hero-eyebrow">Mantenimiento Bike Store MX</p>
                 <h1 id="maintenance-title" class="catalog-hero-title">Panel técnico de mantenimiento</h1>
                 <p class="catalog-hero-subtitle">
                     Monitorea la salud del servidor, latencia de Supabase PostgreSQL, estado de APIs y logs del sistema.
@@ -57,6 +57,27 @@
                 <article class="stat-card">
                     <span class="stat-label">Tiempo activo</span>
                     <strong id="health-uptime" class="stat-value-sm">—</strong>
+                </article>
+            </div>
+
+            <!-- Gráficos en tiempo real (Chart.js) -->
+            <div class="charts-grid">
+                <article class="chart-card">
+                    <h2 class="chart-card-title">Latencia de BD y endpoints</h2>
+                    <p class="chart-card-subtitle">Tiempo de respuesta real en milisegundos por servicio.</p>
+                    <div class="chart-canvas-wrap">
+                        <canvas id="maintenance-latency-chart" aria-label="Gráfico de latencia en milisegundos"></canvas>
+                    </div>
+                    <p id="maintenance-latency-fallback" class="chart-fallback-text" hidden></p>
+                </article>
+
+                <article class="chart-card chart-card-accent">
+                    <h2 class="chart-card-title">Distribución de logs por nivel</h2>
+                    <p class="chart-card-subtitle">Clasificación en vivo de eventos en `system_logs` (info, warn, error).</p>
+                    <div class="chart-canvas-wrap">
+                        <canvas id="maintenance-logs-chart" aria-label="Gráfico de distribución de logs"></canvas>
+                    </div>
+                    <p id="maintenance-logs-fallback" class="chart-fallback-text" hidden></p>
                 </article>
             </div>
 
@@ -148,8 +169,10 @@
 
     <footer id="app-footer"></footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
     <script src="../js/api.js"></script>
     <script src="../js/layout.js"></script>
+    <script src="../js/charts.js"></script>
     <script src="../js/maintenance.js"></script>
 </body>
 </html>

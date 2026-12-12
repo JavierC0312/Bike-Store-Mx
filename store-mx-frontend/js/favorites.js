@@ -1,4 +1,4 @@
-// store-mx-frontend/js/favorites.js
+// Bike Store MX-frontend/js/favorites.js
 // Lógica de favoritos del cliente (role_id === 2): listado, quitar de favoritos y agregar al carrito.
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const marca = document.createElement('span');
         marca.className = 'product-card-fallback-brand';
-        marca.textContent = producto.brand || 'Store MX';
+        marca.textContent = producto.brand || 'Bike Store MX';
 
         const titulo = document.createElement('span');
         titulo.className = 'product-card-fallback-title';
@@ -116,11 +116,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const media = document.createElement('div');
         media.className = 'product-card-media';
 
-        if (producto.image_url && typeof producto.image_url === 'string' && producto.image_url.trim()) {
+        if (UI && typeof UI.aplicarImagenSegura === 'function') {
+            const img = document.createElement('img');
+            img.className = 'product-card-image';
+            img.alt = producto.name || 'Producto favorito Bike Store MX';
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            UI.aplicarImagenSegura(img, producto.image_url, producto.categoryName);
+            media.appendChild(img);
+        } else if (producto.image_url && typeof producto.image_url === 'string' && producto.image_url.trim()) {
             const img = document.createElement('img');
             img.className = 'product-card-image';
             img.src = producto.image_url.trim();
-            img.alt = producto.name || 'Producto favorito Store MX';
+            img.alt = producto.name || 'Producto favorito Bike Store MX';
             img.loading = 'lazy';
             img.decoding = 'async';
             img.addEventListener('error', () => {
@@ -154,7 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const title = document.createElement('h2');
         title.className = 'product-title';
-        title.textContent = producto.name || 'Producto Store MX';
+        title.textContent = producto.name || 'Producto Bike Store MX';
         body.appendChild(title);
 
         const description = document.createElement('p');
@@ -254,7 +262,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const prodFav = item.products || {};
                     return {
                         id: item.product_id,
-                        name: detalleCatalogo?.name || prodFav.name || 'Producto Store MX',
+                        name: detalleCatalogo?.name || prodFav.name || 'Producto Bike Store MX',
                         price: detalleCatalogo?.price ?? prodFav.price ?? 0,
                         image_url: detalleCatalogo?.image_url ?? prodFav.image_url ?? '',
                         stock: detalleCatalogo?.stock !== undefined && detalleCatalogo?.stock !== null

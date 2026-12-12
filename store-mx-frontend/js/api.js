@@ -1,4 +1,4 @@
-// store-mx-frontend/js/api.js
+// Bike Store MX-frontend/js/api.js
 // Utilidades compartidas para consumo de API con JWT y gestión segura de sesión en localStorage.
 
 (function (global) {

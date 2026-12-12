@@ -1,4 +1,4 @@
-// store-mx-frontend/js/product.js
+// Bike Store MX-frontend/js/product.js
 // Lógica de detalle de producto: consulta por ID, selector de cantidad, carrito, favoritos y reseñas.
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -95,7 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const marca = document.createElement('span');
         marca.className = 'product-card-fallback-brand';
-        marca.textContent = producto.brand || 'Store MX';
+        marca.textContent = producto.brand || 'Bike Store MX';
 
         const titulo = document.createElement('span');
         titulo.className = 'product-card-fallback-title';
@@ -218,13 +218,20 @@ document.addEventListener('DOMContentLoaded', () => {
         const disponible = stock > 0;
         const categoriaNombre = producto?.categories?.name || producto?.category_name || 'Catálogo';
 
-        document.title = `${producto.name || 'Producto'} | Store MX`;
+        document.title = `${producto.name || 'Producto'} | Bike Store MX`;
 
-        if (producto.image_url && typeof producto.image_url === 'string' && producto.image_url.trim()) {
+        if (UI && typeof UI.aplicarImagenSegura === 'function') {
+            const img = document.createElement('img');
+            img.className = 'product-detail-image';
+            img.alt = producto.name || 'Producto Bike Store MX';
+            img.decoding = 'async';
+            UI.aplicarImagenSegura(img, producto.image_url, categoriaNombre);
+            mediaEl.replaceChildren(img);
+        } else if (producto.image_url && typeof producto.image_url === 'string' && producto.image_url.trim()) {
             const img = document.createElement('img');
             img.className = 'product-detail-image';
             img.src = producto.image_url.trim();
-            img.alt = producto.name || 'Producto Store MX';
+            img.alt = producto.name || 'Producto Bike Store MX';
             img.decoding = 'async';
             img.addEventListener('error', () => {
                 img.replaceWith(crearFallbackImagen(producto));
@@ -251,7 +258,7 @@ document.addEventListener('DOMContentLoaded', () => {
         stockTextEl.textContent = disponible
             ? `${stock} ${stock === 1 ? 'unidad disponible' : 'unidades disponibles'}`
             : 'Sin existencias';
-        descriptionEl.textContent = producto.description || 'Producto seleccionado del catálogo Store MX.';
+        descriptionEl.textContent = producto.description || 'Producto seleccionado del catálogo Bike Store MX.';
 
         renderizarEspecificaciones(producto);
         sincronizarCantidad(1);
@@ -325,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const autor = document.createElement('span');
             autor.className = 'review-author';
-            autor.textContent = resena.author || 'Cliente Store MX';
+            autor.textContent = resena.author || 'Cliente Bike Store MX';
 
             const calificacion = Math.min(5, Math.max(1, Number(resena.rating) || 5));
             const ratingBadge = document.createElement('span');
@@ -386,27 +393,6 @@ document.addEventListener('DOMContentLoaded', () => {
         actualizarFormularioResena();
     };
 
-    const obtenerProductoPorId = async (id) => {
-        try {
-            const res = await API.get(`/products/${encodeURIComponent(id)}`, { conAuth: false });
-            if (res?.data && !Array.isArray(res.data)) {
-                return res.data;
-            }
-            if (Array.isArray(res?.data)) {
-                return res.data.find((item) => String(item.id) === String(id)) || null;
-            }
-        } catch (error) {
-            if (error.status !== 404 && error.status !== 400) {
-                throw error;
-            }
-        }
-
-        // Respaldo si el backend aún solo expone GET /api/v1/products
-        const resLista = await API.get('/products', { conAuth: false });
-        const lista = Array.isArray(resLista?.data) ? resLista.data : [];
-        return lista.find((item) => String(item.id) === String(id)) || null;
-    };
-
     const cargarDetalle = async () => {
         if (!productId) {
             mostrarNoEncontrado('No se especificó un producto en la URL.');
@@ -420,13 +406,17 @@ document.addEventListener('DOMContentLoaded', () => {
         limpiarBanner(feedbackEl);
 
         try {
-            const producto = await obtenerProductoPorId(productId);
+            const resLista = await API.get('/products', { conAuth: false });
+            const listaProductos = Array.isArray(resLista?.data) ? resLista.data : [];
+            const producto = listaProductos.find((item) => String(item.id) === String(productId)) || null;
+
             if (!producto) {
                 mostrarNoEncontrado('No encontramos el producto solicitado o ya no está disponible.');
                 return;
             }
 
             renderizarProducto(producto);
+            window.StoreMX?.Charts?.renderizarProducto(producto, listaProductos);
             await cargarEstadoFavorito();
             cargarResenas(producto);
         } catch (error) {
@@ -556,7 +546,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const usuario = Auth.obtenerUsuario();
         const autor = [usuario?.first_name, usuario?.last_name].filter(Boolean).join(' ').trim() ||
             usuario?.email ||
-            'Cliente Store MX';
+            'Cliente Bike Store MX';
 
         submitReviewBtn.disabled = true;
         submitReviewBtn.textContent = 'Publicando...';

@@ -1,4 +1,4 @@
-// store-mx-frontend/js/cart.js
+// Bike Store MX-frontend/js/cart.js
 // Lógica del carrito: soporte para visitante (localStorage) y cliente autenticado (API), sincronización y resumen MXN.
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const prod = item.products || {};
             return {
                 productId: item.product_id,
-                name: prod.name || 'Producto Store MX',
+                name: prod.name || 'Producto Bike Store MX',
                 price: Number(prod.price) || 0,
                 stock: prod.stock !== undefined && prod.stock !== null ? Number(prod.stock) : null,
                 image_url: prod.image_url || '',
@@ -157,7 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             return {
                 productId: item.productId,
-                name: vigente?.name || item.name || 'Producto Store MX',
+                name: vigente?.name || item.name || 'Producto Bike Store MX',
                 price: vigente ? (Number(vigente.price) || 0) : (Number(item.price) || 0),
                 stock: stockVigente,
                 image_url: vigente?.image_url ?? item.image_url ?? '',
@@ -173,7 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const crearFallbackMedia = (item) => {
         const fallback = document.createElement('div');
         fallback.className = 'cart-item-fallback';
-        fallback.textContent = item.brand || 'Store MX';
+        fallback.textContent = item.brand || 'Bike Store MX';
         return fallback;
     };
 
@@ -211,7 +211,15 @@ document.addEventListener('DOMContentLoaded', () => {
         // Imagen
         const media = document.createElement('div');
         media.className = 'cart-item-media';
-        if (item.image_url && typeof item.image_url === 'string' && item.image_url.trim()) {
+        if (UI && typeof UI.aplicarImagenSegura === 'function') {
+            const img = document.createElement('img');
+            img.className = 'cart-item-image';
+            img.alt = item.name;
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            UI.aplicarImagenSegura(img, item.image_url, item.brand || 'bicicletas');
+            media.appendChild(img);
+        } else if (item.image_url && typeof item.image_url === 'string' && item.image_url.trim()) {
             const img = document.createElement('img');
             img.className = 'cart-item-image';
             img.src = item.image_url.trim();
@@ -242,7 +250,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (item.stock !== null) {
             meta.textContent = `Stock disponible: ${item.stock}`;
         } else {
-            meta.textContent = item.brand || 'Catálogo Store MX';
+            meta.textContent = item.brand || 'Catálogo Bike Store MX';
         }
 
         const unitPrice = document.createElement('span');
