@@ -37,7 +37,7 @@ Este documento refleja el estado real de desarrollo del proyecto para guiar el t
 - [x] Frontend: Flujo de Checkout y selección de pasarela (Stripe, PayPal, Mercado Pago).
 - [x] Frontend: Seguimiento de Pedidos (`views/orders.html` + `js/orders.js`) con estados (`pendiente`, `confirmado`, `preparando`, `enviado`, `entregado`, `cancelado`).
 - [x] Frontend: Vista de Favoritos (`views/favorites.html` + `js/favorites.js`).
-- [ ] Frontend: Perfil de usuario.
+- [x] Frontend: Perfil de usuario (`views/profile.html` + `js/profile.js`).
 
 #### Bloque 4 — Soporte, Chat y Blog Comunitario (Fase 8 + Fase 9)
 - [x] Backend: Endpoints de tickets/mensajes (`/api/v1/tickets`) y blog/comentarios con aprobación administrativa (`/api/v1/blog`).
@@ -47,8 +47,8 @@ Este documento refleja el estado real de desarrollo del proyecto para guiar el t
 #### Bloque 5 — Paneles por Rol (Fase 10)
 - [x] Backend: Endpoints administrativos, gestión de roles, diagnósticos y logs (`/api/v1/admin`).
 - [x] Frontend: **Panel de Vendedor** (clientes asignados, seguimiento/actualización de pedidos, respuesta a mensajes y publicaciones propias).
-- [ ] Frontend: **Panel Administrativo** (gestión de usuarios, vendedores, roles, productos, categorías, aprobación de publicaciones, tickets, pedidos y estadísticas).
-- [ ] Frontend: **Panel Técnico de Mantenimiento** (logs del sistema, diagnóstico de módulos, latencia/estado de BD y estado de APIs).
+- [x] Frontend: **Panel Administrativo** (gestión de usuarios, vendedores, roles, productos, categorías, aprobación de publicaciones, tickets, pedidos y estadísticas).
+- [x] Frontend: **Panel Técnico de Mantenimiento** (logs del sistema, diagnóstico de módulos, latencia/estado de BD y estado de APIs).
 
 ---
 

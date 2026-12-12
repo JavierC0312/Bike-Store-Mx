@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Panel Administrativo Store MX: gestión de usuarios, roles, productos, blog, tickets y pedidos.">
+    <title>Panel Administrativo | Store MX</title>
+    <link rel="stylesheet" href="../css/theme.css">
+</head>
+<body data-page="admin.html">
+    <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
+    <header id="app-navbar"></header>
+
+    <main id="contenido-principal" class="panel-main" tabindex="-1">
+        <section class="catalog-hero" aria-labelledby="admin-title">
+            <div class="home-container">
+                <p class="hero-eyebrow">Administración Store MX</p>
+                <h1 id="admin-title" class="catalog-hero-title">Panel administrativo</h1>
+                <p class="catalog-hero-subtitle">
+                    Supervisa usuarios, vendedores, roles, catálogo de productos, publicaciones del blog, tickets y pedidos.
+                </p>
+            </div>
+        </section>
+
+        <section class="home-container panel-section" aria-label="Herramientas administrativas">
+            <!-- Estadísticas generales -->
+            <div class="panel-stats-grid" aria-label="Estadísticas generales">
+                <article class="stat-card">
+                    <span class="stat-label">Usuarios totales</span>
+                    <strong id="stat-users-total" class="stat-value">0</strong>
+                </article>
+                <article class="stat-card stat-card-accent">
+                    <span class="stat-label">Vendedores activos</span>
+                    <strong id="stat-sellers-total" class="stat-value">0</strong>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Productos activos</span>
+                    <strong id="stat-products-total" class="stat-value">0</strong>
+                </article>
+                <article class="stat-card stat-card-accent">
+                    <span class="stat-label">Tickets abiertos</span>
+                    <strong id="stat-tickets-open" class="stat-value">0</strong>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Publicaciones aprobadas</span>
+                    <strong id="stat-blog-total" class="stat-value">0</strong>
+                </article>
+            </div>
+
+            <!-- Pestañas -->
+            <div class="panel-tabs" role="tablist" aria-label="Secciones del panel administrativo">
+                <button
+                    type="button"
+                    id="tab-admin-summary"
+                    class="panel-tab is-active"
+                    role="tab"
+                    aria-selected="true"
+                    aria-controls="panel-admin-summary"
+                    data-panel="summary"
+                >
+                    Resumen
+                </button>
+                <button
+                    type="button"
+                    id="tab-admin-users"
+                    class="panel-tab"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="panel-admin-users"
+                    data-panel="users"
+                >
+                    Usuarios y roles
+                </button>
+                <button
+                    type="button"
+                    id="tab-admin-products"
+                    class="panel-tab"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="panel-admin-products"
+                    data-panel="products"
+                >
+                    Productos y categorías
+                </button>
+                <button
+                    type="button"
+                    id="tab-admin-blog"
+                    class="panel-tab"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="panel-admin-blog"
+                    data-panel="blog"
+                >
+                    Aprobación de blog
+                </button>
+                <button
+                    type="button"
+                    id="tab-admin-support"
+                    class="panel-tab"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="panel-admin-support"
+                    data-panel="support"
+                >
+                    Tickets y pedidos
+                </button>
+            </div>
+
+            <!-- Pestaña 1: Resumen y Estadísticas -->
+            <section
+                id="panel-admin-summary"
+                class="panel-tab-panel"
+                role="tabpanel"
+                aria-labelledby="tab-admin-summary"
+            >
+                <div class="panel-split">
+                    <section class="panel-card" aria-labelledby="admin-roles-summary-title">
+                        <h2 id="admin-roles-summary-title" class="support-panel-title">Distribución por rol</h2>
+                        <p class="support-panel-subtitle">
+                            Conteo actual de cuentas registradas en Store MX según su nivel de acceso.
+                        </p>
+                        <div class="panel-table-wrap">
+                            <table class="panel-table">
+                                <thead>
+                                    <tr>
+                                        <th>Rol</th>
+                                        <th>Cuentas</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-role-breakdown-body"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="panel-card" aria-labelledby="admin-categories-summary-title">
+                        <h2 id="admin-categories-summary-title" class="support-panel-title">Resumen de inventario</h2>
+                        <p class="support-panel-subtitle">
+                            Categorías activas y productos con bajo stock detectados en el catálogo.
+                        </p>
+                        <div class="panel-table-wrap">
+                            <table class="panel-table">
+                                <thead>
+                                    <tr>
+                                        <th>Categoría</th>
+                                        <th>Productos</th>
+                                        <th>Stock total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-category-summary-body"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- Pestaña 2: Gestión de Usuarios, Vendedores y Roles -->
+            <section
+                id="panel-admin-users"
+                class="panel-tab-panel"
+                role="tabpanel"
+                aria-labelledby="tab-admin-users"
+                hidden
+            >
+                <div class="panel-card">
+                    <div class="panel-toolbar">
+                        <div class="panel-search-box">
+                            <label for="admin-user-search">Buscar usuario</label>
+                            <input
+                                type="search"
+                                id="admin-user-search"
+                                class="form-control"
+                                placeholder="Buscar por nombre, apellido o correo..."
+                                autocomplete="off"
+                            >
+                        </div>
+
+                        <div class="catalog-control-group">
+                            <label for="admin-user-role-filter">Filtrar por rol</label>
+                            <select id="admin-user-role-filter" class="form-control">
+                                <option value="">Todos los roles</option>
+                                <option value="cliente">Cliente</option>
+                                <option value="vendedor">Vendedor</option>
+                                <option value="admin">Administrador</option>
+                                <option value="tecnico">Técnico</option>
+                            </select>
+                        </div>
+
+                        <button type="button" id="btn-refresh-users" class="catalog-clear-btn">
+                            Actualizar usuarios
+                        </button>
+                    </div>
+
+                    <div class="catalog-status-bar">
+                        <p id="admin-users-count" class="catalog-count" aria-live="polite">Cargando usuarios...</p>
+                    </div>
+
+                    <div id="admin-users-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                    <div id="admin-users-loading" class="catalog-loading" role="status" aria-live="polite">
+                        <span class="spinner-dark" aria-hidden="true"></span>
+                        <span>Cargando usuarios...</span>
+                    </div>
+
+                    <div id="admin-users-table-wrap" class="panel-table-wrap" hidden>
+                        <table class="panel-table">
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Correo</th>
+                                    <th>Rol actual</th>
+                                    <th>Registro</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-users-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Pestaña 3: Gestión de Productos y Categorías -->
+            <section
+                id="panel-admin-products"
+                class="panel-tab-panel"
+                role="tabpanel"
+                aria-labelledby="tab-admin-products"
+                hidden
+            >
+                <div class="panel-card">
+                    <div class="panel-toolbar">
+                        <div class="panel-search-box">
+                            <label for="admin-product-search">Buscar producto</label>
+                            <input
+                                type="search"
+                                id="admin-product-search"
+                                class="form-control"
+                                placeholder="Buscar por nombre, SKU, marca o categoría..."
+                                autocomplete="off"
+                            >
+                        </div>
+
+                        <button type="button" id="btn-open-product-modal" class="btn-nav btn-nav-primary">
+                            + Nuevo producto
+                        </button>
+                    </div>
+
+                    <div class="catalog-status-bar">
+                        <p id="admin-products-count" class="catalog-count" aria-live="polite">Cargando productos...</p>
+                    </div>
+
+                    <div id="admin-products-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                    <div id="admin-products-loading" class="catalog-loading" role="status" aria-live="polite">
+                        <span class="spinner-dark" aria-hidden="true"></span>
+                        <span>Cargando catálogo...</span>
+                    </div>
+
+                    <div id="admin-products-table-wrap" class="panel-table-wrap" hidden>
+                        <table class="panel-table">
+                            <thead>
+                                <tr>
+                                    <th>SKU</th>
+                                    <th>Producto</th>
+                                    <th>Marca</th>
+                                    <th>Categoría</th>
+                                    <th>Precio</th>
+                                    <th>Stock</th>
+                                    <th>Vista</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-products-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Pestaña 4: Aprobación de Publicaciones -->
+            <section
+                id="panel-admin-blog"
+                class="panel-tab-panel"
+                role="tabpanel"
+                aria-labelledby="tab-admin-blog"
+                hidden
+            >
+                <div class="panel-split">
+                    <section class="panel-card" aria-labelledby="admin-approve-title">
+                        <h2 id="admin-approve-title" class="support-panel-title">Aprobar publicación</h2>
+                        <p class="support-panel-subtitle">
+                            Ingresa el ID de una publicación enviada por un vendedor para autorizar su visibilidad pública en el blog.
+                        </p>
+
+                        <div id="admin-blog-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                        <form id="admin-approve-post-form" novalidate>
+                            <div class="form-group">
+                                <label for="admin-post-id">ID de la publicación</label>
+                                <input
+                                    type="text"
+                                    id="admin-post-id"
+                                    class="form-control"
+                                    required
+                                    placeholder="Ej. 12 o UUID de la publicación"
+                                    aria-describedby="admin-post-id-error"
+                                >
+                                <small id="admin-post-id-error" class="field-error"></small>
+                            </div>
+
+                            <button type="submit" id="btn-approve-post" class="btn-block">
+                                Aprobar publicación
+                            </button>
+                        </form>
+                    </section>
+
+                    <section class="panel-card" aria-labelledby="admin-approved-posts-title">
+                        <div class="panel-toolbar">
+                            <div>
+                                <h2 id="admin-approved-posts-title" class="support-panel-title">
+                                    Publicaciones aprobadas
+                                </h2>
+                                <p class="support-panel-subtitle">
+                                    Artículos actualmente visibles en el blog comunitario.
+                                </p>
+                            </div>
+                            <a class="btn-nav" href="blog.html">Abrir blog</a>
+                        </div>
+
+                        <div id="admin-blog-list" class="tickets-list" aria-live="polite"></div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- Pestaña 5: Supervisión de Tickets y Pedidos -->
+            <section
+                id="panel-admin-support"
+                class="panel-tab-panel"
+                role="tabpanel"
+                aria-labelledby="tab-admin-support"
+                hidden
+            >
+                <div class="panel-split">
+                    <section class="panel-card" aria-labelledby="admin-tickets-title">
+                        <div class="panel-toolbar">
+                            <div>
+                                <h2 id="admin-tickets-title" class="support-panel-title">Supervisión de tickets</h2>
+                                <p class="support-panel-subtitle">
+                                    Consulta y responde tickets de clientes directamente.
+                                </p>
+                            </div>
+                            <button type="button" id="btn-admin-refresh-tickets" class="catalog-clear-btn">
+                                Actualizar
+                            </button>
+                        </div>
+
+                        <div id="admin-tickets-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+                        <div id="admin-tickets-list" class="tickets-list" aria-live="polite"></div>
+                    </section>
+
+                    <section class="panel-card" aria-labelledby="admin-order-title">
+                        <h2 id="admin-order-title" class="support-panel-title">Supervisión de pedidos</h2>
+                        <p class="support-panel-subtitle">
+                            Actualiza el estado y código de rastreo de cualquier pedido por su ID.
+                        </p>
+
+                        <div id="admin-order-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                        <form id="admin-order-form" novalidate>
+                            <div class="form-group">
+                                <label for="admin-order-id">ID / Folio del pedido</label>
+                                <input
+                                    type="text"
+                                    id="admin-order-id"
+                                    class="form-control"
+                                    required
+                                    placeholder="Ej. 104 o UUID del pedido"
+                                    aria-describedby="admin-order-id-error"
+                                >
+                                <small id="admin-order-id-error" class="field-error"></small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="admin-order-status">Nuevo estado</label>
+                                <select
+                                    id="admin-order-status"
+                                    class="form-control"
+                                    required
+                                    aria-describedby="admin-order-status-error"
+                                >
+                                    <option value="">Selecciona un estado</option>
+                                    <option value="pendiente">Pendiente</option>
+                                    <option value="confirmado">Confirmado</option>
+                                    <option value="preparacion">En preparación</option>
+                                    <option value="enviado">Enviado</option>
+                                    <option value="entregado">Entregado</option>
+                                    <option value="cancelado">Cancelado</option>
+                                </select>
+                                <small id="admin-order-status-error" class="field-error"></small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="admin-order-tracking">Código de seguimiento (opcional)</label>
+                                <input
+                                    type="text"
+                                    id="admin-order-tracking"
+                                    class="form-control"
+                                    maxlength="80"
+                                    placeholder="Ej. MX-TRACK-90812"
+                                >
+                            </div>
+
+                            <button type="submit" id="btn-admin-update-order" class="btn-block">
+                                Actualizar estado de pedido
+                            </button>
+                        </form>
+                    </section>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <!-- Modal: Cambiar rol de usuario -->
+    <div id="admin-role-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="admin-role-modal"
+            class="confirm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-role-modal-title"
+            tabindex="-1"
+        >
+            <h2 id="admin-role-modal-title" class="confirm-modal-title">Cambiar rol de usuario</h2>
+            <p id="admin-role-modal-user" class="confirm-modal-text"></p>
+
+            <form id="admin-role-form" novalidate>
+                <div class="form-group">
+                    <label for="admin-role-select">Nuevo rol</label>
+                    <select id="admin-role-select" class="form-control" required>
+                        <option value="2">Cliente (Rol 2)</option>
+                        <option value="3">Vendedor (Rol 3)</option>
+                        <option value="4">Administrador (Rol 4)</option>
+                        <option value="5">Técnico (Rol 5)</option>
+                    </select>
+                </div>
+
+                <div class="confirm-modal-actions">
+                    <button type="button" id="btn-cancel-role" class="btn-nav">Cancelar</button>
+                    <button type="submit" id="btn-confirm-role" class="btn-nav btn-nav-primary">
+                        Guardar rol
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Crear nuevo producto -->
+    <div id="admin-product-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="admin-product-modal"
+            class="blog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-product-modal-title"
+            tabindex="-1"
+        >
+            <header class="blog-modal-header">
+                <div>
+                    <h2 id="admin-product-modal-title" class="blog-modal-title">Registrar nuevo producto</h2>
+                </div>
+                <button
+                    type="button"
+                    id="admin-product-modal-close"
+                    class="blog-modal-close"
+                    aria-label="Cerrar formulario de producto"
+                >
+                    ×
+                </button>
+            </header>
+
+            <form id="admin-product-form" novalidate>
+                <div id="admin-product-form-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prod-sku">SKU</label>
+                        <input
+                            type="text"
+                            id="prod-sku"
+                            class="form-control"
+                            required
+                            placeholder="Ej. BICI-RUTA-001"
+                            aria-describedby="prod-sku-error"
+                        >
+                        <small id="prod-sku-error" class="field-error"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="prod-brand">Marca</label>
+                        <input
+                            type="text"
+                            id="prod-brand"
+                            class="form-control"
+                            required
+                            placeholder="Ej. Store MX / Trek"
+                            aria-describedby="prod-brand-error"
+                        >
+                        <small id="prod-brand-error" class="field-error"></small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="prod-name">Nombre del producto</label>
+                    <input
+                        type="text"
+                        id="prod-name"
+                        class="form-control"
+                        required
+                        placeholder="Ej. Bicicleta Ruta Clásica Verde Bosque"
+                        aria-describedby="prod-name-error"
+                    >
+                    <small id="prod-name-error" class="field-error"></small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prod-price">Precio (MXN)</label>
+                        <input
+                            type="number"
+                            id="prod-price"
+                            class="form-control"
+                            required
+                            min="0"
+                            step="0.01"
+                            placeholder="8500.00"
+                            aria-describedby="prod-price-error"
+                        >
+                        <small id="prod-price-error" class="field-error"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="prod-stock">Stock inicial</label>
+                        <input
+                            type="number"
+                            id="prod-stock"
+                            class="form-control"
+                            required
+                            min="0"
+                            step="1"
+                            placeholder="10"
+                            aria-describedby="prod-stock-error"
+                        >
+                        <small id="prod-stock-error" class="field-error"></small>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prod-category">Categoría (opcional)</label>
+                        <select id="prod-category" class="form-control">
+                            <option value="">Sin categoría asignada</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="prod-image">URL de imagen (opcional)</label>
+                        <input
+                            type="url"
+                            id="prod-image"
+                            class="form-control"
+                            placeholder="../assets/img/cat-bicicletas.webp"
+                        >
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="prod-description">Descripción (opcional)</label>
+                    <textarea
+                        id="prod-description"
+                        class="form-control"
+                        rows="3"
+                        placeholder="Características principales del producto..."
+                    ></textarea>
+                </div>
+
+                <div class="confirm-modal-actions">
+                    <button type="button" id="btn-cancel-product" class="btn-nav">Cancelar</button>
+                    <button type="submit" id="btn-save-product" class="btn-nav btn-nav-primary">
+                        Guardar producto
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Confirmar aprobación de publicación -->
+    <div id="admin-approve-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="admin-approve-modal"
+            class="confirm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-approve-modal-title"
+            tabindex="-1"
+        >
+            <h2 id="admin-approve-modal-title" class="confirm-modal-title">¿Aprobar publicación?</h2>
+            <p id="admin-approve-modal-text" class="confirm-modal-text"></p>
+            <div class="confirm-modal-actions">
+                <button type="button" id="btn-cancel-approve" class="btn-nav">Cancelar</button>
+                <button type="button" id="btn-confirm-approve" class="btn-nav btn-nav-primary">
+                    Sí, aprobar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Chat de Ticket (Admin) -->
+    <div id="admin-ticket-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="admin-ticket-modal"
+            class="blog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-ticket-modal-title"
+            tabindex="-1"
+        >
+            <header class="blog-modal-header">
+                <div>
+                    <span id="admin-ticket-modal-status" class="order-status-badge"></span>
+                    <h2 id="admin-ticket-modal-title" class="blog-modal-title"></h2>
+                    <div id="admin-ticket-modal-meta" class="blog-modal-meta"></div>
+                </div>
+                <button
+                    type="button"
+                    id="admin-ticket-modal-close"
+                    class="blog-modal-close"
+                    aria-label="Cerrar conversación"
+                >
+                    ×
+                </button>
+            </header>
+
+            <div id="admin-chat-loading" class="catalog-loading" hidden>
+                <span class="spinner-dark" aria-hidden="true"></span>
+                <span>Cargando mensajes...</span>
+            </div>
+
+            <div id="admin-chat-messages" class="ticket-chat-messages" aria-live="polite"></div>
+
+            <div id="admin-ticket-closed-notice" class="ticket-closed-notice" hidden>
+                Este ticket está cerrado.
+            </div>
+
+            <form id="admin-reply-form" class="blog-comment-form" novalidate hidden>
+                <div id="admin-reply-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                <div class="form-group">
+                    <label for="admin-reply-input">Responder como administrador</label>
+                    <textarea
+                        id="admin-reply-input"
+                        class="form-control"
+                        rows="3"
+                        minlength="2"
+                        maxlength="1000"
+                        required
+                        placeholder="Escribe tu respuesta para el cliente..."
+                    ></textarea>
+                </div>
+
+                <button type="submit" id="btn-admin-send-reply" class="btn-block">
+                    Enviar respuesta
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <footer id="app-footer"></footer>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/layout.js"></script>
+    <script src="../js/admin.js"></script>
+</body>
+</html>

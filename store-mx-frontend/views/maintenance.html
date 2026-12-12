@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Panel Técnico de Mantenimiento Store MX: salud del sistema, latencia de base de datos, módulos y logs.">
+    <title>Panel Técnico | Store MX</title>
+    <link rel="stylesheet" href="../css/theme.css">
+</head>
+<body data-page="maintenance.html">
+    <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
+    <header id="app-navbar"></header>
+
+    <main id="contenido-principal" class="panel-main" tabindex="-1">
+        <section class="catalog-hero" aria-labelledby="maintenance-title">
+            <div class="home-container">
+                <p class="hero-eyebrow">Mantenimiento Store MX</p>
+                <h1 id="maintenance-title" class="catalog-hero-title">Panel técnico de mantenimiento</h1>
+                <p class="catalog-hero-subtitle">
+                    Monitorea la salud del servidor, latencia de Supabase PostgreSQL, estado de APIs y logs del sistema.
+                </p>
+            </div>
+        </section>
+
+        <section class="home-container panel-section" aria-label="Diagnósticos y logs del sistema">
+            <div class="panel-toolbar">
+                <div>
+                    <p id="maintenance-last-updated" class="catalog-count" aria-live="polite">
+                        Iniciando diagnóstico...
+                    </p>
+                </div>
+                <button type="button" id="btn-refresh-all" class="btn-nav btn-nav-primary">
+                    Refrescar diagnóstico
+                </button>
+            </div>
+
+            <div id="maintenance-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+            <!-- Indicadores reales desde GET /api/v1/admin/health -->
+            <div class="panel-stats-grid" aria-label="Métricas del servidor y base de datos">
+                <article class="stat-card">
+                    <span class="stat-label">Servidor Express</span>
+                    <strong id="health-server" class="stat-value-sm">—</strong>
+                </article>
+                <article class="stat-card stat-card-accent">
+                    <span class="stat-label">Base de datos</span>
+                    <strong id="health-db-status" class="stat-value-sm">—</strong>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Latencia BD</span>
+                    <strong id="health-db-latency" class="stat-value">—</strong>
+                </article>
+                <article class="stat-card stat-card-accent">
+                    <span class="stat-label">Memoria Heap</span>
+                    <strong id="health-ram" class="stat-value">—</strong>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Tiempo activo</span>
+                    <strong id="health-uptime" class="stat-value-sm">—</strong>
+                </article>
+            </div>
+
+            <!-- Diagnóstico de Módulos y APIs -->
+            <section class="panel-card" aria-labelledby="modules-health-title">
+                <div class="panel-toolbar">
+                    <div>
+                        <h2 id="modules-health-title" class="support-panel-title">Estado de módulos y APIs</h2>
+                        <p class="support-panel-subtitle">
+                            Verificación en tiempo real de los endpoints disponibles en la API REST `/api/v1/...`.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="panel-table-wrap">
+                    <table class="panel-table">
+                        <thead>
+                            <tr>
+                                <th>Módulo / Servicio</th>
+                                <th>Endpoint</th>
+                                <th>Estado</th>
+                                <th>Tiempo de respuesta</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modules-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Logs del sistema desde GET /api/v1/admin/logs -->
+            <section class="panel-card" aria-labelledby="system-logs-title">
+                <div class="panel-toolbar">
+                    <div class="panel-search-box">
+                        <label for="log-search">Buscar en logs del sistema</label>
+                        <input
+                            type="search"
+                            id="log-search"
+                            class="form-control"
+                            placeholder="Buscar por acción, usuario, IP o detalles..."
+                            autocomplete="off"
+                        >
+                    </div>
+
+                    <div class="catalog-control-group">
+                        <label for="log-action-filter">Filtrar por acción</label>
+                        <select id="log-action-filter" class="form-control">
+                            <option value="">Todas las acciones</option>
+                        </select>
+                    </div>
+
+                    <button type="button" id="btn-refresh-logs" class="catalog-clear-btn">
+                        Recargar logs
+                    </button>
+                </div>
+
+                <div class="catalog-status-bar">
+                    <p id="logs-count" class="catalog-count" aria-live="polite">Cargando registros...</p>
+                </div>
+
+                <div id="logs-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                <div id="logs-loading" class="catalog-loading" role="status" aria-live="polite">
+                    <span class="spinner-dark" aria-hidden="true"></span>
+                    <span>Consultando registros de `system_logs`...</span>
+                </div>
+
+                <div id="logs-empty" class="catalog-empty" hidden>
+                    <h2>Sin registros coincidentes</h2>
+                    <p>No se encontraron eventos en `system_logs` con el filtro actual.</p>
+                </div>
+
+                <div id="logs-table-wrap" class="panel-table-wrap" hidden>
+                    <table class="panel-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Acción</th>
+                                <th>Usuario</th>
+                                <th>IP / Origen</th>
+                                <th>Detalles</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <footer id="app-footer"></footer>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/layout.js"></script>
+    <script src="../js/maintenance.js"></script>
+</body>
+</html>

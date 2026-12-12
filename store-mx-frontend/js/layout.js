@@ -52,8 +52,10 @@
         } else if (rolId === 4) {
             enlaces.push({ etiqueta: 'Panel Admin', archivo: 'admin.html' });
         } else if (rolId === 5) {
-            enlaces.push({ etiqueta: 'Panel Técnico', archivo: 'tech.html' });
+            enlaces.push({ etiqueta: 'Panel Técnico', archivo: 'maintenance.html' });
         }
+
+        enlaces.push({ etiqueta: 'Mi Perfil', archivo: 'profile.html' });
 
         return enlaces;
     };

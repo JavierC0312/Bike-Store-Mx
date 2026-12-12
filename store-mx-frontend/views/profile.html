@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Perfil de usuario en Store MX: consulta y actualiza tus datos de cuenta.">
+    <title>Mi Perfil | Store MX</title>
+    <link rel="stylesheet" href="../css/theme.css">
+</head>
+<body data-page="profile.html">
+    <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
+    <header id="app-navbar"></header>
+
+    <main id="contenido-principal" class="panel-main" tabindex="-1">
+        <section class="catalog-hero" aria-labelledby="profile-title">
+            <div class="home-container">
+                <p class="hero-eyebrow">Cuenta Store MX</p>
+                <h1 id="profile-title" class="catalog-hero-title">Mi perfil</h1>
+                <p class="catalog-hero-subtitle">
+                    Consulta la información de tu cuenta autenticada, tu rol y mantén tus datos de contacto al día.
+                </p>
+            </div>
+        </section>
+
+        <section class="home-container panel-section" aria-label="Información y edición de perfil">
+            <div id="profile-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+            <!-- Resumen de cuenta exclusivo para clientes (role_id === 2) -->
+            <div id="profile-client-stats" class="panel-stats-grid" aria-label="Resumen de actividad" hidden>
+                <article class="stat-card">
+                    <span class="stat-label">Pedidos realizados</span>
+                    <strong id="profile-orders-count" class="stat-value">0</strong>
+                </article>
+                <article class="stat-card stat-card-accent">
+                    <span class="stat-label">Productos favoritos</span>
+                    <strong id="profile-favorites-count" class="stat-value">0</strong>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Tickets de soporte</span>
+                    <strong id="profile-tickets-count" class="stat-value">0</strong>
+                </article>
+            </div>
+
+            <div class="panel-split">
+                <!-- Columna izquierda: Datos de cuenta verificados con JWT -->
+                <section class="panel-card" aria-labelledby="profile-summary-title">
+                    <div class="panel-toolbar">
+                        <div>
+                            <h2 id="profile-summary-title" class="support-panel-title">Datos de la cuenta</h2>
+                            <p class="support-panel-subtitle">
+                                Información verificada mediante tu sesión JWT en el servidor.
+                            </p>
+                        </div>
+                        <span id="profile-role-badge" class="order-status-badge ticket-status-abierto">
+                            Usuario
+                        </span>
+                    </div>
+
+                    <div id="profile-details-grid" class="checkout-success-details"></div>
+
+                    <div class="checkout-success-actions">
+                        <a id="profile-primary-link" class="btn-nav btn-nav-primary" href="catalog.html">
+                            Ir al catálogo
+                        </a>
+                        <button type="button" id="btn-profile-logout" class="btn-nav btn-nav-logout">
+                            Cerrar sesión
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Columna derecha: Formulario editable de perfil -->
+                <section class="panel-card" aria-labelledby="profile-edit-title">
+                    <h2 id="profile-edit-title" class="support-panel-title">Actualizar datos personales</h2>
+                    <p class="support-panel-subtitle">
+                        Edita tu nombre, teléfono y dirección de referencia. Los cambios se sincronizan de inmediato con tu sesión activa.
+                    </p>
+
+                    <div id="profile-form-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                    <form id="profile-form" novalidate>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="profile-first-name">Nombre</label>
+                                <input
+                                    type="text"
+                                    id="profile-first-name"
+                                    class="form-control"
+                                    required
+                                    minlength="2"
+                                    autocomplete="given-name"
+                                    placeholder="Tu nombre"
+                                    aria-describedby="profile-first-name-error"
+                                >
+                                <small id="profile-first-name-error" class="field-error"></small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="profile-last-name">Apellido</label>
+                                <input
+                                    type="text"
+                                    id="profile-last-name"
+                                    class="form-control"
+                                    required
+                                    minlength="2"
+                                    autocomplete="family-name"
+                                    placeholder="Tu apellido"
+                                    aria-describedby="profile-last-name-error"
+                                >
+                                <small id="profile-last-name-error" class="field-error"></small>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="profile-email">Correo electrónico</label>
+                            <input
+                                type="email"
+                                id="profile-email"
+                                class="form-control"
+                                readonly
+                                autocomplete="email"
+                            >
+                            <small class="form-hint">
+                                El correo está vinculado a tus credenciales de acceso.
+                            </small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="profile-phone">Teléfono de contacto (opcional)</label>
+                            <input
+                                type="tel"
+                                id="profile-phone"
+                                class="form-control"
+                                autocomplete="tel"
+                                placeholder="55 1234 5678"
+                                aria-describedby="profile-phone-error"
+                            >
+                            <small id="profile-phone-error" class="field-error"></small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="profile-address">Dirección de referencia (opcional)</label>
+                            <textarea
+                                id="profile-address"
+                                class="form-control"
+                                rows="3"
+                                maxlength="200"
+                                placeholder="Calle, número, colonia, ciudad y CP..."
+                                aria-describedby="profile-address-error"
+                            ></textarea>
+                            <small id="profile-address-error" class="field-error"></small>
+                        </div>
+
+                        <button type="submit" id="btn-save-profile" class="btn-block">
+                            Guardar cambios
+                        </button>
+                    </form>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <footer id="app-footer"></footer>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/layout.js"></script>
+    <script src="../js/profile.js"></script>
+</body>
+</html>

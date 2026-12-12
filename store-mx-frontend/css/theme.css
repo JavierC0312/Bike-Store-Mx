@@ -3935,7 +3935,7 @@ body.modal-open {
 
 .panel-stats-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 16px;
     margin-bottom: 24px;
 }
@@ -4143,4 +4143,20 @@ body.modal-open {
         padding: 10px 12px;
         font-size: 12px;
     }
+}
+
+/* ================= PANEL TÉCNICO DE MANTENIMIENTO ================= */
+.stat-value-sm {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--verde-bosque);
+    line-height: 1.25;
+}
+
+.log-details {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--gris-texto);
+    max-width: 340px;
+    overflow-wrap: anywhere;
 }
