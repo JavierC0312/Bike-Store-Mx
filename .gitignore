@@ -3,7 +3,8 @@ node_modules/
 
 # Variables de entorno (¡CRÍTICO PARA LA SEGURIDAD!)
 .env
-
+.env*
+!.env.test.example
 # Logs
 npm-debug.log*
 yarn-debug.log*

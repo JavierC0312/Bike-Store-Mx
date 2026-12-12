@@ -1,6 +1,6 @@
 # Etapa 1 — Pruebas Unitarias y de Integración (Store MX)
 
-Registro de ejecución de la suite unitaria en Node.js (`store-mx-frontend/tests/unit.test.js`) y matriz de pruebas de integración real contra la API REST `http://localhost:3000/api/v1`.
+Registro de ejecución de la suite unitaria en Node.js (`store-mx-frontend/tests/unit.test.js`) y de las pruebas de integración real ejecutadas contra `http://localhost:3000/api/v1` (`store-mx-frontend/tests/integration.api.test.mjs`).
 
 ---
 
@@ -24,21 +24,21 @@ Registro de ejecución de la suite unitaria en Node.js (`store-mx-frontend/tests
 
 ---
 
-## 2. Pruebas de Integración Real contra `/api/v1/...`
+## 2. Pruebas de Integración Real Ejecutadas contra `http://localhost:3000/api/v1`
 
-> **Nota de estado:** Las siguientes pruebas requieren tener `store-mx-backend` encendido en `http://localhost:3000` (`npm run dev`) con conexión a Supabase y cuentas de prueba por rol (`2`, `3`, `4`, `5`).
+- **Comando ejecutado:** `node --test store-mx-frontend/tests/integration.api.test.mjs`
+- **Entorno:** Backend Express en `http://localhost:3000/api/v1` conectado a Supabase PostgreSQL (credenciales staff cargadas localmente desde `store-mx-frontend/tests/.env.test`, ignorado por Git)
+- **Resultado global:** `10` pruebas ejecutadas, `10` `PASS`, `0` `FAIL` (`4568.3033 ms`).
 
-| ID | Tipo | Endpoint / Flujo | Rol | Estado | Resultado Esperado | Pasos / Verificación |
+| ID | Tipo | Endpoint / Flujo | Rol | Estado | Evidencia / HTTP Observado | Comandos o Pasos |
 | :--- | :--- | :--- | :---: | :---: | :--- | :--- |
-| INT-01 | Integración | `GET /api/v1/health` | Público | PENDIENTE | HTTP `200`, `{ status: 'success' }` | Invocar desde `maintenance.js` o `curl http://localhost:3000/api/v1/health` |
-| INT-02 | Integración | `POST /api/v1/auth/register` y `POST /api/v1/auth/login` | Visitante | PENDIENTE | HTTP `201`/`200` con `{ token, user }` y guardado en `localStorage` | Probar registro/login en `views/login.html` |
-| INT-03 | Integración | `GET /api/v1/auth/perfil` | Roles `2..5` | PENDIENTE | HTTP `200` con `datosUsuarioDelToken` (`id`, `role`) | Abrir `views/profile.html` con sesión activa |
-| INT-04 | Integración | `GET /api/v1/products` | Público | PENDIENTE | HTTP `200` con arreglo `data` y `categories(name)` | Abrir `views/catalog.html` y `views/product.html?id=...` |
-| INT-05 | Integración | `GET /api/v1/favorites` y `POST /api/v1/favorites/toggle` | Cliente (`2`) | PENDIENTE | HTTP `200` alternando estado `added: true/false` | Marcar/quitar favorito en `catalog.html` y `favorites.html` |
-| INT-06 | Integración | `GET /api/v1/cart`, `POST /api/v1/cart/add`, `DELETE /api/v1/cart/remove/:productId` | Cliente (`2`) | PENDIENTE | Sincronización de `storemx_cart_guest` y cálculo de subtotal | Agregar en `catalog.html`, editar en `cart.html` |
-| INT-07 | Integración | `POST /api/v1/orders/checkout` + `POST /api/v1/payments/intent` + `GET /api/v1/orders/my-orders` | Cliente (`2`) | PENDIENTE | Orden `201` (`pendiente`), intención `200` (`stripe`/`paypal`/`mercadopago`) y listado en `orders.html` | Completar `views/checkout.html` y abrir `views/orders.html` |
-| INT-08 | Integración | `GET /api/v1/tickets`, `POST /api/v1/tickets`, `GET/POST /api/v1/tickets/:id/messages` | Cliente (`2`) y Vendedor (`3`) | PENDIENTE | Creación de ticket `201`, chat bidireccional y visualización por rol | Abrir ticket en `support.html` y responder en `seller.html` |
-| INT-09 | Integración | `GET /api/v1/blog`, `POST /api/v1/blog`, `PATCH /api/v1/blog/:id/approve`, `POST /api/v1/blog/:id/comments` | Roles `3`, `4`, `2` | PENDIENTE | Vendedor crea (`201`), Admin aprueba (`200`), Cliente comenta (`201`) | Flujo completo entre `seller.html`, `admin.html` y `blog.html` |
-| INT-10 | Integración | `PATCH /api/v1/orders/:id/status` | Vendedor (`3`) / Admin (`4`) | PENDIENTE | HTTP `200` actualizando estado y `tracking_code` | Actualizar pedido en `seller.html` o `admin.html` |
-| INT-11 | Integración | `GET /api/v1/admin/users`, `PATCH /api/v1/admin/users/:id/role`, `POST /api/v1/products` | Admin (`4`) | PENDIENTE | Listado de usuarios, cambio de rol (`200`) y alta de producto (`201`) | Ejecutar desde pestañas de `views/admin.html` |
-| INT-12 | Integración | `GET /api/v1/admin/health` y `GET /api/v1/admin/logs` | Técnico (`5`) | PENDIENTE | HTTP `200` con latencia BD, RAM, uptime y `system_logs` | Abrir `views/maintenance.html` y pulsar **Refrescar diagnóstico** |
+| INT-01 | Integración | `GET /api/v1/health` | Público | PASS | HTTP `200`, `status: "success"` (`38.8092 ms`) | `node --test store-mx-frontend/tests/integration.api.test.mjs` |
+| INT-02 | Integración | `GET /api/v1/products`, filtro inválido `min_price > max_price` y `GET /api/v1/blog` | Público | PASS | HTTP `200` en listados y `400` en rango inválido (`354.3879 ms`) | `node --test store-mx-frontend/tests/integration.api.test.mjs` |
+| INT-03 | Integración | Protección sin token JWT en `/auth/perfil`, `/cart`, `/favorites`, `/orders/my-orders`, `/tickets`, `/admin/*` | Sin token | PASS | HTTP `401` en las 8 rutas protegidas (`10.047 ms`) | `node --test store-mx-frontend/tests/integration.api.test.mjs` |
+| INT-04 | Integración | `POST /auth/login` inválido, `POST /auth/register` aislado y `GET /auth/perfil` | Cliente (`2`) | PASS | Login inválido `401`; registro `201` (`role_id: 2`); perfil `200` (`610.7657 ms`) | `node --test store-mx-frontend/tests/integration.api.test.mjs` |
+| INT-05 | Integración | Bloqueo RBAC para Cliente (`2`) en `/admin/users`, `/admin/health`, `/admin/logs`, `POST /products`, `POST /blog`, `PATCH /orders/1/status` | Cliente (`2`) | PASS | HTTP `403` en las 6 rutas restringidas a staff (`8.6446 ms`) | `node --test store-mx-frontend/tests/integration.api.test.mjs` |
+| INT-06 | Integración | Carrito (`GET`, `POST /cart/add`, `DELETE /cart/remove/:id`) y Favoritos (`POST /favorites/toggle`, `GET /favorites`) con limpieza | Cliente (`2`) | PASS | HTTP `200` en ciclo completo y limpieza final (`1435.2209 ms`) | `node --test store-mx-frontend/tests/integration.api.test.mjs` |
+| INT-07 | Integración | `GET /orders/my-orders`, validación `POST /orders/checkout` carrito vacío, `GET /tickets`, validación `POST /tickets` asunto vacío | Cliente (`2`) | PASS | HTTP `200` en lecturas y `400` en validaciones (`416.7493 ms`) | `node --test store-mx-frontend/tests/integration.api.test.mjs` |
+| INT-08 | Integración | Login rol `3`, `GET /auth/perfil`, `GET /tickets`, validaciones `POST /blog` y `PATCH /orders/0/status`, bloqueo RBAC `GET /admin/users` | Vendedor (`3`) | PASS | Login `200`, perfil `200`, tickets `200`, validaciones `400`, admin `403` (`338.8726 ms`) | `node --test store-mx-frontend/tests/integration.api.test.mjs` |
+| INT-09 | Integración | Login rol `4`, `GET /auth/perfil`, `GET /admin/users`, validación `POST /products`, guardia auto-cambio de rol, bloqueo RBAC `GET /admin/logs` | Admin (`4`) | PASS | Login `200`, usuarios `200`, validaciones/guardia `400`, logs `403` (`326.8944 ms`) | `node --test store-mx-frontend/tests/integration.api.test.mjs` |
+| INT-10 | Integración | Login rol `5`, `GET /auth/perfil`, `GET /admin/health` (BD + latencia), `GET /admin/logs`, bloqueo RBAC `GET /admin/users` | Técnico (`5`) | PASS | Login `200`, health `200` (`latencia_bd_ms` numérico), logs `200`, users `403` (`587.2818 ms`) | `node --test store-mx-frontend/tests/integration.api.test.mjs` |
