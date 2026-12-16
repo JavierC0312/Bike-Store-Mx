@@ -15,6 +15,10 @@ const fetchMyOrders = async (userId) => {
     return await orderRepository.getUserOrders(userId);
 };
 
+const fetchAllOrders = async () => {
+    return await orderRepository.getAllOrders();
+};
+
 const changeOrderStatus = async (orderId, newStatus, trackingCode) => {
     const validStatuses = ['pendiente', 'confirmado', 'preparacion', 'enviado', 'entregado', 'cancelado'];
     if (!validStatuses.includes(newStatus)) {
@@ -23,4 +27,4 @@ const changeOrderStatus = async (orderId, newStatus, trackingCode) => {
     return await orderRepository.updateOrderStatus(orderId, newStatus, trackingCode);
 };
 
-module.exports = { checkoutCart, fetchMyOrders, changeOrderStatus };
+module.exports = { checkoutCart, fetchMyOrders, fetchAllOrders, changeOrderStatus };

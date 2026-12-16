@@ -18,8 +18,9 @@ app.use(cors());
 // Morgan registra las peticiones HTTP en la consola (útil para debug)
 app.use(morgan('dev'));
 
-// Permite a Express leer JSON en el cuerpo de las peticiones (req.body)
-app.use(express.json());
+// Permite a Express leer JSON y formularios extensos (artículos enriquecidos del blog)
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 
 // Importar rutas
@@ -50,6 +51,30 @@ app.get('/api/v1/health', (req, res) => {
         status: 'success',
         message: '¡El servidor de Store MX está funcionando correctamente!',
         timestamp: new Date().toISOString()
+    });
+});
+
+// ================= MANEJO GLOBAL DE ERRORES JSON =================
+app.use((err, req, res, next) => {
+    if (!err) return next();
+
+    if (err.type === 'entity.too.large' || err.status === 413) {
+        return res.status(413).json({
+            status: 'error',
+            message: 'El contenido del artículo supera el límite máximo permitido de 10 MB. Reduce o comprime las imágenes embebidas.'
+        });
+    }
+
+    if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+        return res.status(400).json({
+            status: 'error',
+            message: 'El cuerpo de la petición JSON no tiene un formato válido.'
+        });
+    }
+
+    return res.status(err.statusCode || err.status || 500).json({
+        status: 'error',
+        message: err.message || 'Error interno del servidor.'
     });
 });
 

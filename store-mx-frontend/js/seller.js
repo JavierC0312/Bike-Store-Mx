@@ -49,6 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const ticketsLoadingEl = document.getElementById('seller-tickets-loading');
     const ticketsEmptyEl = document.getElementById('seller-tickets-empty');
     const ticketsListEl = document.getElementById('seller-tickets-list');
+    const ticketsPaginationEl = document.getElementById('seller-tickets-pagination');
 
     // Modal de Chat
     const modalBackdrop = document.getElementById('seller-ticket-modal-backdrop');
@@ -79,9 +80,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const ordersHistoryBody = document.getElementById('seller-orders-history-body');
 
     // Blog
+    const openBlogModalBtn = document.getElementById('btn-seller-open-blog-modal');
+    const blogModalBackdrop = document.getElementById('seller-blog-modal-backdrop');
+    const blogModal = document.getElementById('seller-blog-modal');
+    const blogModalCloseBtn = document.getElementById('seller-blog-modal-close');
     const blogFormTitleEl = document.getElementById('seller-blog-form-title');
     const blogForm = document.getElementById('seller-blog-form');
     const blogFeedbackEl = document.getElementById('seller-blog-feedback');
+    const blogFormFeedbackEl = document.getElementById('seller-blog-form-feedback');
     const postTitleInput = document.getElementById('seller-post-title');
     const postTitleError = document.getElementById('seller-post-title-error');
     const sellerEditorHost = document.getElementById('seller-editor-host');
@@ -93,6 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const publishPostBtn = document.getElementById('btn-publish-post');
     const refreshBlogBtn = document.getElementById('btn-seller-refresh-blog');
     const blogListEl = document.getElementById('seller-blog-list');
+    const blogPaginationEl = document.getElementById('seller-blog-pagination');
 
     // Modal de confirmación reutilizable
     const confirmModalBackdrop = document.getElementById('seller-confirm-modal-backdrop');
@@ -102,6 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const confirmCancelBtn = document.getElementById('btn-seller-confirm-cancel');
     const confirmOkBtn = document.getElementById('btn-seller-confirm-ok');
 
+    const CLAVE_RECUPERACION_SELLER = 'seller_post';
     let accionConfirmacionPendiente = null;
     let borradorEnEdicionId = null;
     let postEnEdicionServidor = null;
@@ -111,18 +119,35 @@ document.addEventListener('DOMContentLoaded', () => {
             hostEl: sellerEditorHost,
             fileInputEl: sellerDocInput,
             importBtnEl: sellerImportDocBtn,
+            submitBtnEl: publishPostBtn,
             onImportar: (res) => {
                 if (res.ok) {
                     postContentError.textContent = '';
-                    mostrarBanner(blogFeedbackEl, `Documento "${res.nombre}" importado al editor.`, 'info');
+                    const partes = [`Documento "${res.nombre}" importado al editor.`];
+                    if (res.imagenesOptimizadas > 0) {
+                        partes.push(`${res.imagenesOptimizadas} imagen(es) optimizada(s).`);
+                    }
+                    if (res.imagenesOmitidas > 0) {
+                        partes.push(`${res.imagenesOmitidas} imagen(es) omitida(s) por superar el límite.`);
+                    }
+                    if (blogFormFeedbackEl) {
+                        mostrarBanner(blogFormFeedbackEl, partes.join(' '), 'info');
+                    }
                     notificar('Documento importado correctamente.', 'success');
                 } else {
-                    mostrarBanner(blogFeedbackEl, res.error, 'error');
+                    if (blogFormFeedbackEl) mostrarBanner(blogFormFeedbackEl, res.error, 'error');
+                    notificar(res.error, 'error');
                 }
             },
             onCambio: () => {
                 postContentError.textContent = '';
-                limpiarBanner(blogFeedbackEl);
+                if (blogFormFeedbackEl) limpiarBanner(blogFormFeedbackEl);
+            },
+            onLimiteCambio: (stats) => {
+                if (stats.excedeLimite) {
+                    postContentError.textContent = stats.motivoExceso;
+                    if (blogFormFeedbackEl) mostrarBanner(blogFormFeedbackEl, stats.motivoExceso, 'error');
+                }
             }
         })
         : null;
@@ -145,12 +170,18 @@ document.addEventListener('DOMContentLoaded', () => {
         cancelado: { etiqueta: 'Cancelado', clase: 'order-status-cancelado' }
     };
 
+    const POR_PAGINA_TICKETS = 6;
+    const POR_PAGINA_BLOG = 6;
+
     let tickets = [];
+    let paginaTickets = 1;
     let filtroTicketActivo = 'todos';
     let ticketActivo = null;
     let mensajesActivos = [];
     let misPostsServidor = [];
+    let paginaBlog = 1;
     let ultimoElementoEnfocado = null;
+    let ultimoFocoBlogModal = null;
 
     const normalizarTexto = (texto) => String(texto || '')
         .normalize('NFD')
@@ -431,17 +462,40 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         });
 
-        ticketsCountEl.textContent = `Mostrando ${filtrados.length} de ${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`;
+        const filtradosOrdenados = [...filtrados].sort((a, b) => {
+            const fechaA = a.created_at ? new Date(a.created_at).getTime() : 0;
+            const fechaB = b.created_at ? new Date(b.created_at).getTime() : 0;
+            return fechaB - fechaA;
+        });
 
-        if (filtrados.length === 0) {
+        ticketsCountEl.textContent = `Mostrando ${filtradosOrdenados.length} de ${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`;
+
+        if (filtradosOrdenados.length === 0) {
             ticketsEmptyEl.hidden = false;
             ticketsListEl.replaceChildren();
+            if (ticketsPaginationEl) {
+                ticketsPaginationEl.hidden = true;
+                ticketsPaginationEl.replaceChildren();
+            }
             return;
         }
 
         ticketsEmptyEl.hidden = true;
+        const paginado = UI && typeof UI.renderizarPaginacion === 'function'
+            ? UI.renderizarPaginacion(ticketsPaginationEl, {
+                paginaActual: paginaTickets,
+                totalElementos: filtradosOrdenados.length,
+                porPagina: POR_PAGINA_TICKETS,
+                onCambiarPagina: (nuevaPagina) => {
+                    paginaTickets = nuevaPagina;
+                    renderizarTickets();
+                }
+            })
+            : { inicio: 0, fin: filtradosOrdenados.length, pagina: 1 };
+
+        paginaTickets = paginado.pagina;
         const fragmento = document.createDocumentFragment();
-        filtrados.forEach((ticket) => {
+        filtradosOrdenados.slice(paginado.inicio, paginado.fin).forEach((ticket) => {
             fragmento.appendChild(crearTarjetaTicket(ticket));
         });
         ticketsListEl.replaceChildren(fragmento);
@@ -588,17 +642,50 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem(CLAVE_POSTS_PENDIENTES, JSON.stringify(lista.slice(0, 15)));
     };
 
+    const mostrarBannerConEnlaceLogin = (contenedor, mensaje, redirectArchivo) => {
+        contenedor.className = 'alert-banner is-visible alert-error';
+        contenedor.setAttribute('role', 'alert');
+        contenedor.replaceChildren(document.createTextNode(`${mensaje} `));
+        const link = document.createElement('a');
+        link.className = 'home-inline-link';
+        link.href = Auth.resolverRutaVista(`login.html?redirect=${encodeURIComponent(redirectArchivo)}`);
+        link.textContent = 'Iniciar sesión';
+        contenedor.appendChild(link);
+    };
+
+    const abrirModalBlog = (botonOrigen = null) => {
+        if (!blogModalBackdrop || !blogModal) return;
+        ultimoFocoBlogModal = botonOrigen || document.activeElement;
+        if (blogFormFeedbackEl) limpiarBanner(blogFormFeedbackEl);
+        blogModalBackdrop.hidden = false;
+        document.body.classList.add('modal-open');
+        blogModal.focus();
+        postTitleInput.focus();
+    };
+
+    const cerrarModalBlog = () => {
+        if (!blogModalBackdrop || blogModalBackdrop.hidden) return;
+        blogModalBackdrop.hidden = true;
+        if (modalBackdrop.hidden && confirmModalBackdrop.hidden) {
+            document.body.classList.remove('modal-open');
+        }
+        if (ultimoFocoBlogModal && typeof ultimoFocoBlogModal.focus === 'function') {
+            ultimoFocoBlogModal.focus();
+        }
+        ultimoFocoBlogModal = null;
+    };
+
     const cancelarEdicionPost = () => {
         postEnEdicionServidor = null;
         borradorEnEdicionId = null;
+        if (Editor) Editor.limpiarBorradorRecuperacion(CLAVE_RECUPERACION_SELLER);
         blogForm.reset();
         if (sellerEditor) sellerEditor.limpiar();
         marcarErrorCampo(postTitleInput, postTitleError, '');
         postContentError.textContent = '';
-        limpiarBanner(blogFeedbackEl);
+        if (blogFormFeedbackEl) limpiarBanner(blogFormFeedbackEl);
         if (blogFormTitleEl) blogFormTitleEl.textContent = 'Redactar nueva publicación';
         publishPostBtn.textContent = 'Enviar a revisión';
-        if (cancelEditPostBtn) cancelEditPostBtn.hidden = true;
     };
 
     const renderizarPublicaciones = () => {
@@ -624,13 +711,30 @@ document.addEventListener('DOMContentLoaded', () => {
         if (combinados.length === 0) {
             const empty = document.createElement('p');
             empty.className = 'review-empty';
-            empty.textContent = 'Aún no hay publicaciones ni borradores registrados. Redacta tu primer artículo en el editor.';
+            empty.textContent = 'Aún no hay publicaciones ni borradores registrados. Redacta tu primer artículo con "+ Nueva publicación".';
             blogListEl.replaceChildren(empty);
+            if (blogPaginationEl) {
+                blogPaginationEl.hidden = true;
+                blogPaginationEl.replaceChildren();
+            }
             return;
         }
 
+        const paginado = UI && typeof UI.renderizarPaginacion === 'function'
+            ? UI.renderizarPaginacion(blogPaginationEl, {
+                paginaActual: paginaBlog,
+                totalElementos: combinados.length,
+                porPagina: POR_PAGINA_BLOG,
+                onCambiarPagina: (nuevaPagina) => {
+                    paginaBlog = nuevaPagina;
+                    renderizarPublicaciones();
+                }
+            })
+            : { inicio: 0, fin: combinados.length, pagina: 1 };
+
+        paginaBlog = paginado.pagina;
         const fragmento = document.createDocumentFragment();
-        combinados.slice(0, 25).forEach((post) => {
+        combinados.slice(paginado.inicio, paginado.fin).forEach((post) => {
             const card = document.createElement('article');
             card.className = 'ticket-card';
 
@@ -689,8 +793,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (sellerEditor) sellerEditor.establecerHtml(post.content || '');
                     if (blogFormTitleEl) blogFormTitleEl.textContent = 'Editar borrador local';
                     publishPostBtn.textContent = 'Enviar a revisión';
-                    if (cancelEditPostBtn) cancelEditPostBtn.hidden = false;
-                    postTitleInput.focus();
+                    abrirModalBlog(editBtn);
                     notificar('Borrador cargado en el editor.', 'info');
                 });
 
@@ -727,9 +830,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (sellerEditor) sellerEditor.establecerHtml(post.content || '');
                     if (blogFormTitleEl) blogFormTitleEl.textContent = `Editar publicación #${post.id}`;
                     publishPostBtn.textContent = 'Guardar cambios';
-                    if (cancelEditPostBtn) cancelEditPostBtn.hidden = false;
-                    limpiarBanner(blogFeedbackEl);
-                    postTitleInput.focus();
+                    abrirModalBlog(editBtn);
                     notificar(`Publicación #${post.id} cargada en el editor.`, 'info');
                 });
                 acciones.appendChild(editBtn);
@@ -828,12 +929,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    ticketSearchInput.addEventListener('input', renderizarTickets);
+    ticketSearchInput.addEventListener('input', () => {
+        paginaTickets = 1;
+        renderizarTickets();
+    });
     refreshTicketsBtn.addEventListener('click', cargarTickets);
 
     ticketFilterBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
             filtroTicketActivo = btn.dataset.filter || 'todos';
+            paginaTickets = 1;
             ticketFilterBtns.forEach((b) => {
                 const activo = b === btn;
                 b.classList.toggle('is-active', activo);
@@ -882,11 +987,6 @@ document.addEventListener('DOMContentLoaded', () => {
     modalCloseBtn.addEventListener('click', cerrarModalChat);
     modalBackdrop.addEventListener('click', (event) => {
         if (event.target === modalBackdrop) {
-            cerrarModalChat();
-        }
-    });
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !modalBackdrop.hidden) {
             cerrarModalChat();
         }
     });
@@ -966,19 +1066,36 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Formulario de publicación en blog y borradores
+    if (openBlogModalBtn) {
+        openBlogModalBtn.addEventListener('click', () => {
+            cancelarEdicionPost();
+            abrirModalBlog(openBlogModalBtn);
+        });
+    }
+    if (blogModalCloseBtn) {
+        blogModalCloseBtn.addEventListener('click', cerrarModalBlog);
+    }
+    if (blogModalBackdrop) {
+        blogModalBackdrop.addEventListener('click', (event) => {
+            if (event.target === blogModalBackdrop) cerrarModalBlog();
+        });
+    }
+
     postTitleInput.addEventListener('input', () => {
         marcarErrorCampo(postTitleInput, postTitleError, '');
-        limpiarBanner(blogFeedbackEl);
+        if (blogFormFeedbackEl) limpiarBanner(blogFormFeedbackEl);
     });
 
     saveDraftBtn.addEventListener('click', () => {
-        limpiarBanner(blogFeedbackEl);
+        if (blogFormFeedbackEl) limpiarBanner(blogFormFeedbackEl);
         const title = postTitleInput.value.trim();
         const textoPlano = sellerEditor ? sellerEditor.obtenerTexto() : '';
         const content = sellerEditor ? sellerEditor.obtenerHtml() : '';
 
         if (title.length < 3 || textoPlano.length < 5) {
-            mostrarBanner(blogFeedbackEl, 'Agrega título y contenido antes de guardar un borrador.', 'error');
+            if (blogFormFeedbackEl) {
+                mostrarBanner(blogFormFeedbackEl, 'Agrega título y contenido antes de guardar un borrador.', 'error');
+            }
             return;
         }
 
@@ -991,9 +1108,9 @@ document.addEventListener('DOMContentLoaded', () => {
             created_at: new Date().toISOString()
         });
         guardarBorradores(borradores);
-        borradorEnEdicionId = null;
-        blogForm.reset();
-        if (sellerEditor) sellerEditor.limpiar();
+        cancelarEdicionPost();
+        cerrarModalBlog();
+        paginaBlog = 1;
         renderizarPublicaciones();
         mostrarBanner(blogFeedbackEl, 'Borrador guardado en este navegador.', 'info');
         notificar('Borrador guardado.', 'success');
@@ -1002,7 +1119,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (cancelEditPostBtn) {
         cancelEditPostBtn.addEventListener('click', () => {
             cancelarEdicionPost();
-            notificar('Edición cancelada.', 'info');
+            cerrarModalBlog();
         });
     }
 
@@ -1012,11 +1129,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     blogForm.addEventListener('submit', async (event) => {
         event.preventDefault();
-        limpiarBanner(blogFeedbackEl);
+        if (blogFormFeedbackEl) limpiarBanner(blogFormFeedbackEl);
 
         const title = postTitleInput.value.trim();
         const textoPlano = sellerEditor ? sellerEditor.obtenerTexto() : '';
         const content = sellerEditor ? sellerEditor.obtenerHtml() : '';
+        const stats = sellerEditor && typeof sellerEditor.obtenerEstadisticas === 'function'
+            ? sellerEditor.obtenerEstadisticas()
+            : null;
 
         const titleOk = marcarErrorCampo(
             postTitleInput,
@@ -1027,7 +1147,16 @@ document.addEventListener('DOMContentLoaded', () => {
         postContentError.textContent = contentOk ? '' : 'El contenido debe tener al menos 20 caracteres.';
 
         if (!titleOk || !contentOk) {
-            mostrarBanner(blogFeedbackEl, 'Revisa el título y contenido del artículo.', 'error');
+            if (blogFormFeedbackEl) {
+                mostrarBanner(blogFormFeedbackEl, 'Revisa el título y contenido del artículo.', 'error');
+            }
+            return;
+        }
+
+        if (stats && stats.excedeLimite) {
+            postContentError.textContent = stats.motivoExceso;
+            if (blogFormFeedbackEl) mostrarBanner(blogFormFeedbackEl, stats.motivoExceso, 'error');
+            notificar(stats.motivoExceso, 'error');
             return;
         }
 
@@ -1038,14 +1167,19 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             if (esEdicion) {
                 const postId = postEnEdicionServidor.id;
-                const res = await API.put(`/blog/${encodeURIComponent(postId)}`, { title, content });
+                const res = await API.put(
+                    `/blog/${encodeURIComponent(postId)}`,
+                    { title, content },
+                    { manejarNoAutorizado: false }
+                );
                 cancelarEdicionPost();
+                cerrarModalBlog();
                 await cargarBlog();
                 const mensaje = res?.message || 'Publicación actualizada y enviada a revisión.';
                 mostrarBanner(blogFeedbackEl, `${mensaje} Un administrador debe aprobar los cambios.`, 'success');
                 notificar('Publicación actualizada y enviada a revisión.', 'success');
             } else {
-                const res = await API.post('/blog', { title, content });
+                const res = await API.post('/blog', { title, content }, { manejarNoAutorizado: false });
                 const creado = res?.data;
                 const borradorUsado = borradorEnEdicionId;
                 if (borradorUsado) {
@@ -1073,6 +1207,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 cancelarEdicionPost();
+                cerrarModalBlog();
+                paginaBlog = 1;
                 await cargarBlog();
                 const idTexto = creado?.id ? ` ID de blog: ${creado.id}.` : '';
                 mostrarBanner(
@@ -1083,13 +1219,39 @@ document.addEventListener('DOMContentLoaded', () => {
                 notificar(creado?.id ? `Artículo enviado (ID: ${creado.id}).` : 'Artículo enviado a revisión.', 'success');
             }
         } catch (error) {
-            const mensaje = error instanceof TypeError
-                ? 'Error de conexión con el servidor.'
-                : (error.message || 'No se pudo guardar la publicación.');
-            mostrarBanner(blogFeedbackEl, mensaje, 'error');
-            notificar(mensaje, 'error');
+            if (error?.status === 401) {
+                if (Editor) {
+                    Editor.guardarBorradorRecuperacion(CLAVE_RECUPERACION_SELLER, {
+                        title,
+                        content,
+                        postId: postEnEdicionServidor?.id || null,
+                        savedAt: new Date().toISOString()
+                    });
+                }
+                if (blogFormFeedbackEl) {
+                    mostrarBannerConEnlaceLogin(
+                        blogFormFeedbackEl,
+                        'Tu sesión expiró (401). Guardamos tu borrador automáticamente; inicia sesión para recuperarlo y publicar.',
+                        'seller.html'
+                    );
+                }
+                notificar('Sesión expirada. Tu borrador se respaldó localmente.', 'error');
+            } else if (error?.status === 413) {
+                const msg = error.message || 'El artículo supera el límite máximo permitido. Reduce o comprime las imágenes.';
+                if (blogFormFeedbackEl) mostrarBanner(blogFormFeedbackEl, msg, 'error');
+                notificar(msg, 'error');
+            } else {
+                const mensaje = error instanceof TypeError
+                    ? 'Error de conexión con el servidor.'
+                    : (error.message || 'No se pudo guardar la publicación.');
+                if (blogFormFeedbackEl) mostrarBanner(blogFormFeedbackEl, mensaje, 'error');
+                notificar(mensaje, 'error');
+            }
         } finally {
-            publishPostBtn.disabled = false;
+            const statsActual = sellerEditor && typeof sellerEditor.obtenerEstadisticas === 'function'
+                ? sellerEditor.obtenerEstadisticas()
+                : null;
+            publishPostBtn.disabled = Boolean(statsActual?.excedeLimite);
             publishPostBtn.textContent = postEnEdicionServidor ? 'Guardar cambios' : 'Enviar a revisión';
         }
     });
@@ -1121,8 +1283,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (event.target === confirmModalBackdrop) cerrarConfirmacion();
     });
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !confirmModalBackdrop.hidden) {
+        if (event.key !== 'Escape') return;
+        if (confirmModalBackdrop && !confirmModalBackdrop.hidden) {
             cerrarConfirmacion();
+            return;
+        }
+        if (blogModalBackdrop && !blogModalBackdrop.hidden) {
+            cerrarModalBlog();
+            return;
+        }
+        if (!modalBackdrop.hidden) {
+            cerrarModalChat();
         }
     });
 
@@ -1134,7 +1305,33 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    const restaurarBorradorRecuperacion = () => {
+        if (!Editor || !sellerEditor) return;
+        const recuperado = Editor.leerBorradorRecuperacion(CLAVE_RECUPERACION_SELLER);
+        if (!recuperado || (!recuperado.title && !recuperado.content)) return;
+        postTitleInput.value = recuperado.title || '';
+        sellerEditor.establecerHtml(recuperado.content || '');
+        if (recuperado.postId) {
+            const coincidente = misPostsServidor.find((p) => String(p.id) === String(recuperado.postId));
+            if (coincidente) {
+                postEnEdicionServidor = coincidente;
+                if (blogFormTitleEl) blogFormTitleEl.textContent = `Editar publicación #${coincidente.id}`;
+                publishPostBtn.textContent = 'Guardar cambios';
+            }
+        }
+        cambiarPestana('blog');
+        abrirModalBlog(openBlogModalBtn);
+        if (blogFormFeedbackEl) {
+            mostrarBanner(
+                blogFormFeedbackEl,
+                'Recuperamos tu borrador guardado tras una sesión expirada. Ya puedes enviarlo nuevamente.',
+                'info'
+            );
+        }
+        notificar('Borrador recuperado en el editor.', 'info');
+    };
+
     renderizarHistorialPedidos();
     cargarTickets();
-    cargarBlog();
+    cargarBlog().then(restaurarBorradorRecuperacion);
 });

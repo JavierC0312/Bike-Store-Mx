@@ -68,6 +68,25 @@ const getUserOrders = async (userId) => {
     return data;
 };
 
+// Obtener todos los pedidos para supervisión (Vendedor/Admin)
+const getAllOrders = async () => {
+    const { data, error } = await supabase
+        .from('orders')
+        .select('id, user_id, status, total_amount, tracking_code, created_at, users(first_name, last_name, email), order_items(quantity, price_at_purchase, products(name))')
+        .order('created_at', { ascending: false });
+
+    if (!error) return data || [];
+
+    // Fallback seguro si el nombre de la relación de usuarios en PostgREST difiere
+    const { data: fallbackData, error: fallbackError } = await supabase
+        .from('orders')
+        .select('id, user_id, status, total_amount, tracking_code, created_at, order_items(quantity, price_at_purchase, products(name))')
+        .order('created_at', { ascending: false });
+
+    if (fallbackError) throw new Error('Error al obtener la lista de pedidos.');
+    return fallbackData || [];
+};
+
 // Actualizar el estado del pedido (Para Vendedores/Admins)
 const updateOrderStatus = async (orderId, newStatus, trackingCode = null) => {
     const updateData = { status: newStatus };
@@ -84,4 +103,4 @@ const updateOrderStatus = async (orderId, newStatus, trackingCode = null) => {
     return data;
 };
 
-module.exports = { processCheckout, getUserOrders, updateOrderStatus };
+module.exports = { processCheckout, getUserOrders, getAllOrders, updateOrderStatus };

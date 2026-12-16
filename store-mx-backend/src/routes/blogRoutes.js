@@ -14,8 +14,8 @@ router.get('/manage', protect, restrictTo(3, 4), blogController.getManagedBlog);
 // Comentarios por publicación
 router.get('/:postId/comments', blogController.getComments);
 router.post('/:postId/comments', protect, restrictTo(2, 3, 4), blogController.addComment);
-router.put('/:postId/comments/:commentId', protect, restrictTo(2, 3, 4), blogController.updateComment);
-router.patch('/:postId/comments/:commentId', protect, restrictTo(2, 3, 4), blogController.updateComment);
+router.put('/:postId/comments/:commentId', protect, restrictTo(2, 3), blogController.updateComment);
+router.patch('/:postId/comments/:commentId', protect, restrictTo(2, 3), blogController.updateComment);
 router.delete('/:postId/comments/:commentId', protect, restrictTo(2, 3, 4), blogController.deleteComment);
 
 // Aprobación / cambio de estado administrativo (Solo Admin Rol 4)

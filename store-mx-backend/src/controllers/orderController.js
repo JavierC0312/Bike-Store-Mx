@@ -27,6 +27,15 @@ const getMyOrders = async (req, res) => {
     }
 };
 
+const getAllOrders = async (req, res) => {
+    try {
+        const orders = await orderService.fetchAllOrders();
+        res.status(200).json({ status: 'success', data: orders });
+    } catch (error) {
+        res.status(400).json({ status: 'error', message: error.message });
+    }
+};
+
 const updateStatus = async (req, res) => {
     try {
         const { id } = req.params;
@@ -38,4 +47,4 @@ const updateStatus = async (req, res) => {
     }
 };
 
-module.exports = { createOrder, getMyOrders, updateStatus };
+module.exports = { createOrder, getMyOrders, getAllOrders, updateStatus };

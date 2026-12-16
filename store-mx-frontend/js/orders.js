@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const Auth = window.StoreMX?.Auth;
     const API = window.StoreMX?.API;
+    const UI = window.StoreMX?.UI;
 
     if (!Auth || !API) return;
 
@@ -24,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const emptyMsgEl = document.getElementById('orders-empty-message');
     const showAllBtn = document.getElementById('btn-orders-show-all');
     const listEl = document.getElementById('orders-list');
+    const paginationEl = document.getElementById('orders-pagination');
 
     const modalBackdrop = document.getElementById('order-modal-backdrop');
     const modalEl = document.getElementById('order-modal');
@@ -57,7 +59,10 @@ document.addEventListener('DOMContentLoaded', () => {
         paypal: 'PayPal'
     };
 
+    const POR_PAGINA = 6;
+
     let pedidos = [];
+    let paginaActual = 1;
     let filtroActivo = 'todos';
     let ultimoElementoEnfocado = null;
 
@@ -312,7 +317,11 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const renderizarPedidos = () => {
-        const filtrados = pedidos.filter(coincideFiltro);
+        const filtrados = pedidos.filter(coincideFiltro).sort((a, b) => {
+            const fechaA = a.created_at ? new Date(a.created_at).getTime() : 0;
+            const fechaB = b.created_at ? new Date(b.created_at).getTime() : 0;
+            return fechaB - fechaA;
+        });
         const total = pedidos.length;
 
         if (total === 0) {
@@ -322,6 +331,10 @@ document.addEventListener('DOMContentLoaded', () => {
             showAllBtn.hidden = true;
             emptyEl.hidden = false;
             listEl.replaceChildren();
+            if (paginationEl) {
+                paginationEl.hidden = true;
+                paginationEl.replaceChildren();
+            }
             return;
         }
 
@@ -333,12 +346,29 @@ document.addEventListener('DOMContentLoaded', () => {
             showAllBtn.hidden = false;
             emptyEl.hidden = false;
             listEl.replaceChildren();
+            if (paginationEl) {
+                paginationEl.hidden = true;
+                paginationEl.replaceChildren();
+            }
             return;
         }
 
         emptyEl.hidden = true;
+        const paginado = UI && typeof UI.renderizarPaginacion === 'function'
+            ? UI.renderizarPaginacion(paginationEl, {
+                paginaActual,
+                totalElementos: filtrados.length,
+                porPagina: POR_PAGINA,
+                onCambiarPagina: (nuevaPagina) => {
+                    paginaActual = nuevaPagina;
+                    renderizarPedidos();
+                }
+            })
+            : { inicio: 0, fin: filtrados.length, pagina: 1 };
+
+        paginaActual = paginado.pagina;
         const fragmento = document.createDocumentFragment();
-        filtrados.forEach((order) => {
+        filtrados.slice(paginado.inicio, paginado.fin).forEach((order) => {
             fragmento.appendChild(crearTarjetaPedido(order));
         });
         listEl.replaceChildren(fragmento);
@@ -346,6 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const aplicarFiltro = (nuevoFiltro) => {
         filtroActivo = nuevoFiltro;
+        paginaActual = 1;
         filterButtons.forEach((btn) => {
             const activo = btn.dataset.filter === nuevoFiltro;
             btn.classList.toggle('is-active', activo);

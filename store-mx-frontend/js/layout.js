@@ -372,6 +372,62 @@
         }
     };
 
+    const renderizarPaginacion = (contenedor, opciones = {}) => {
+        const totalElementos = Math.max(0, Number(opciones.totalElementos) || 0);
+        const porPagina = Math.max(1, Number(opciones.porPagina) || 6);
+        const totalPaginas = Math.max(1, Math.ceil(totalElementos / porPagina));
+        const pagina = Math.min(totalPaginas, Math.max(1, Number(opciones.paginaActual) || 1));
+        const inicio = (pagina - 1) * porPagina;
+        const fin = Math.min(inicio + porPagina, totalElementos);
+        const onCambiarPagina = opciones.onCambiarPagina;
+
+        if (!contenedor) {
+            return { pagina, totalPaginas, inicio, fin };
+        }
+
+        if (totalElementos <= porPagina) {
+            contenedor.hidden = true;
+            contenedor.replaceChildren();
+            return { pagina: 1, totalPaginas: 1, inicio: 0, fin: totalElementos };
+        }
+
+        const nav = document.createElement('nav');
+        nav.className = 'pagination-bar';
+        nav.setAttribute('aria-label', 'Paginación de resultados');
+
+        const btnPrev = document.createElement('button');
+        btnPrev.type = 'button';
+        btnPrev.className = 'pagination-btn';
+        btnPrev.textContent = '← Anterior';
+        btnPrev.disabled = pagina <= 1;
+        btnPrev.addEventListener('click', () => {
+            if (pagina > 1 && typeof onCambiarPagina === 'function') {
+                onCambiarPagina(pagina - 1);
+            }
+        });
+
+        const info = document.createElement('span');
+        info.className = 'pagination-info';
+        info.textContent = `Página ${pagina} de ${totalPaginas} · Mostrando ${inicio + 1}–${fin} de ${totalElementos}`;
+
+        const btnNext = document.createElement('button');
+        btnNext.type = 'button';
+        btnNext.className = 'pagination-btn';
+        btnNext.textContent = 'Siguiente →';
+        btnNext.disabled = pagina >= totalPaginas;
+        btnNext.addEventListener('click', () => {
+            if (pagina < totalPaginas && typeof onCambiarPagina === 'function') {
+                onCambiarPagina(pagina + 1);
+            }
+        });
+
+        nav.append(btnPrev, info, btnNext);
+        contenedor.replaceChildren(nav);
+        contenedor.hidden = false;
+
+        return { pagina, totalPaginas, inicio, fin };
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
         inicializarLayout();
     });
@@ -382,6 +438,7 @@
         renderizarNavbar,
         renderizarFooter,
         inicializarLayout,
+        renderizarPaginacion,
         obtenerImagenPorCategoria,
         aplicarImagenSegura,
         resolverRutaAsset

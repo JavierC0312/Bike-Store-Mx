@@ -1,10 +1,55 @@
 // src/services/blogService.js
 const blogRepository = require('../repositories/blogRepository');
 
+const MAX_TITLE_LENGTH = 200;
+const MAX_CONTENT_TEXT_LENGTH = 50000;
+const MAX_CONTENT_HTML_BYTES = 8 * 1024 * 1024;
+const MAX_COMENTARIOS_POR_USUARIO_POST = 3;
+const COOLDOWN_COMENTARIO_MS = 30 * 1000;
+
 const crearError = (mensaje, statusCode = 400) => {
     const error = new Error(mensaje);
     error.statusCode = statusCode;
     return error;
+};
+
+const normalizarTextoComentario = (texto) => String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const extraerTextoPlano = (html) => String(html || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const validarLimitesArticulo = ({ title, content }) => {
+    if (title !== undefined && title.length > MAX_TITLE_LENGTH) {
+        throw crearError(`El título no puede superar los ${MAX_TITLE_LENGTH} caracteres.`, 400);
+    }
+
+    if (content !== undefined) {
+        const bytes = Buffer.byteLength(content, 'utf8');
+        if (bytes > MAX_CONTENT_HTML_BYTES) {
+            throw crearError(
+                'El peso del documento HTML supera el límite máximo permitido de 8 MB. Reduce o comprime las imágenes embebidas.',
+                400
+            );
+        }
+
+        const texto = extraerTextoPlano(content);
+        if (!texto) {
+            throw crearError('El contenido del artículo no puede estar vacío.', 400);
+        }
+        if (texto.length > MAX_CONTENT_TEXT_LENGTH) {
+            throw crearError(
+                `El texto del artículo supera el límite máximo de ${MAX_CONTENT_TEXT_LENGTH.toLocaleString('es-MX')} caracteres.`,
+                400
+            );
+        }
+    }
 };
 
 const createNewPost = async (authorId, authorRole, postData = {}) => {
@@ -14,6 +59,8 @@ const createNewPost = async (authorId, authorRole, postData = {}) => {
     if (!title || !content) {
         throw crearError('El título y el contenido son obligatorios.', 400);
     }
+
+    validarLimitesArticulo({ title, content });
 
     const isApproved = Number(authorRole) === 4
         ? (typeof postData.is_approved === 'boolean' ? postData.is_approved : true)
@@ -82,6 +129,11 @@ const editPost = async (postId, userId, userRole, postData = {}) => {
     if (Object.keys(updateFields).length === 0) {
         throw crearError('Debes enviar al menos un campo válido para actualizar.', 400);
     }
+
+    validarLimitesArticulo({
+        title: updateFields.title,
+        content: updateFields.content
+    });
 
     if (!esAdmin) {
         // Si un vendedor modifica un artículo, vuelve a revisión administrativa
@@ -159,6 +211,39 @@ const postComment = async (postId, userId, content) => {
         throw crearError('No se puede comentar en una publicación pendiente de aprobación.', 400);
     }
 
+    const existentes = await blogRepository.getCommentsForPost(postId);
+    if (Array.isArray(existentes) && existentes.length > 0 && String(existentes[0].user_id) === String(userId)) {
+        throw crearError(
+            'No puedes responderte a ti mismo de forma consecutiva. Edita tu último comentario o espera a que otro usuario participe.',
+            429
+        );
+    }
+
+    const propios = (Array.isArray(existentes) ? existentes : []).filter(
+        (c) => String(c.user_id) === String(userId)
+    );
+    if (propios.length >= MAX_COMENTARIOS_POR_USUARIO_POST) {
+        throw crearError(
+            `Alcanzaste el límite de ${MAX_COMENTARIOS_POR_USUARIO_POST} comentarios en este artículo. Puedes editar o eliminar tus comentarios existentes.`,
+            429
+        );
+    }
+
+    const textoNormalizado = normalizarTextoComentario(contenidoLimpio);
+    if (propios.some((c) => normalizarTextoComentario(c.content) === textoNormalizado)) {
+        throw crearError(
+            'Ya publicaste este mismo comentario en este artículo. Evita comentarios duplicados.',
+            400
+        );
+    }
+
+    if (propios.length > 0 && propios[0].created_at) {
+        const transcurridoMs = Date.now() - new Date(propios[0].created_at).getTime();
+        if (!Number.isNaN(transcurridoMs) && transcurridoMs < COOLDOWN_COMENTARIO_MS) {
+            throw crearError('Espera al menos 30 segundos antes de publicar otro comentario.', 429);
+        }
+    }
+
     return await blogRepository.addComment(postId, userId, contenidoLimpio);
 };
 
@@ -177,8 +262,26 @@ const editComment = async (postId, commentId, userId, userRole, content) => {
         throw crearError('Comentario no encontrado.', 404);
     }
 
-    if (Number(userRole) !== 4 && String(comment.user_id) !== String(userId)) {
-        throw crearError('No tienes permiso para editar este comentario.', 403);
+    if (Number(userRole) === 4 || String(comment.user_id) !== String(userId)) {
+        throw crearError(
+            'Solo el autor puede editar su propio comentario. El administrador únicamente puede moderarlo o eliminarlo.',
+            403
+        );
+    }
+
+    const existentes = await blogRepository.getCommentsForPost(postId);
+    const textoNormalizado = normalizarTextoComentario(contenidoLimpio);
+    const hayDuplicado = (Array.isArray(existentes) ? existentes : []).some(
+        (c) =>
+            String(c.id) !== String(commentId) &&
+            String(c.user_id) === String(userId) &&
+            normalizarTextoComentario(c.content) === textoNormalizado
+    );
+    if (hayDuplicado) {
+        throw crearError(
+            'Ya publicaste este mismo comentario en este artículo. Evita comentarios duplicados.',
+            400
+        );
     }
 
     return await blogRepository.updateComment(commentId, contenidoLimpio);

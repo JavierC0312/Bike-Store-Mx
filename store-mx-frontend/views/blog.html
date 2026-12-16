@@ -71,55 +71,11 @@
                     <button
                         type="button"
                         id="btn-toggle-seller-form"
-                        class="catalog-clear-btn"
-                        aria-expanded="false"
-                        aria-controls="blog-seller-form"
+                        class="btn-nav btn-nav-primary"
                     >
                         Redactar artículo
                     </button>
                 </div>
-
-                <form id="blog-seller-form" class="blog-seller-form" novalidate hidden>
-                    <div id="blog-seller-feedback" class="alert-banner" role="status" aria-live="polite"></div>
-
-                    <div class="form-group">
-                        <label for="post-title">Título del artículo</label>
-                        <input
-                            type="text"
-                            id="post-title"
-                            class="form-control"
-                            required
-                            minlength="5"
-                            maxlength="140"
-                            placeholder="Ej. Cómo ajustar tus frenos antes de salir a ruta"
-                        >
-                    </div>
-
-                    <div class="form-group">
-                        <label for="blog-doc-input">Contenido enriquecido</label>
-                        <div class="editor-shell">
-                            <div class="editor-import-bar">
-                                <span class="editor-import-label">Editor Mini Word</span>
-                                <div class="editor-import-actions">
-                                    <input
-                                        type="file"
-                                        id="blog-doc-input"
-                                        class="editor-file-input"
-                                        accept=".txt,.md,.docx"
-                                    >
-                                    <button type="button" id="btn-blog-import-doc" class="panel-action-btn">
-                                        Importar (.txt, .md, .docx)
-                                    </button>
-                                </div>
-                            </div>
-                            <div id="blog-editor-host" class="editor-quill-host"></div>
-                        </div>
-                    </div>
-
-                    <button type="submit" id="btn-submit-post" class="btn-block">
-                        Enviar a revisión
-                    </button>
-                </form>
             </section>
 
             <div class="catalog-status-bar">
@@ -144,6 +100,8 @@
             </div>
 
             <div id="blog-grid" class="blog-grid" aria-live="polite"></div>
+
+            <div id="blog-pagination" class="pagination-container" hidden></div>
         </section>
     </main>
 
@@ -174,7 +132,7 @@
             </header>
 
             <div id="blog-modal-media" class="blog-modal-media" hidden></div>
-            <div id="blog-modal-content" class="blog-modal-content"></div>
+            <div id="blog-modal-content" class="blog-modal-content blog-rich-document"></div>
 
             <section class="blog-comments-section" aria-labelledby="blog-comments-title">
                 <h3 id="blog-comments-title" class="blog-comments-title">Comentarios</h3>
@@ -209,6 +167,79 @@
                     </button>
                 </form>
             </section>
+        </div>
+    </div>
+
+    <!-- Modal de redacción de artículo para Vendedor (role_id === 3) -->
+    <div id="blog-editor-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="blog-editor-modal"
+            class="blog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="blog-editor-modal-title"
+            tabindex="-1"
+        >
+            <header class="blog-modal-header">
+                <div>
+                    <h2 id="blog-editor-modal-title" class="blog-modal-title">Redactar nuevo artículo</h2>
+                </div>
+                <button
+                    type="button"
+                    id="blog-editor-modal-close"
+                    class="blog-modal-close"
+                    aria-label="Cerrar editor de artículo"
+                >
+                    ×
+                </button>
+            </header>
+
+            <form id="blog-seller-form" class="blog-seller-form" novalidate>
+                <div id="blog-seller-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                <div class="form-group">
+                    <label for="post-title">Título del artículo</label>
+                    <input
+                        type="text"
+                        id="post-title"
+                        class="form-control"
+                        required
+                        minlength="5"
+                        maxlength="140"
+                        placeholder="Ej. Cómo ajustar tus frenos antes de salir a ruta"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="blog-doc-input">Contenido enriquecido</label>
+                    <div class="editor-shell">
+                        <div class="editor-import-bar">
+                            <span class="editor-import-label">Editor Mini Word</span>
+                            <div class="editor-import-actions">
+                                <input
+                                    type="file"
+                                    id="blog-doc-input"
+                                    class="editor-file-input"
+                                    accept=".txt,.md,.docx"
+                                >
+                                <button type="button" id="btn-blog-import-doc" class="panel-action-btn">
+                                    Importar (.txt, .md, .docx)
+                                </button>
+                            </div>
+                        </div>
+                        <div id="blog-editor-host" class="editor-quill-host"></div>
+                    </div>
+                </div>
+
+                <div class="confirm-modal-actions">
+                    <button type="button" id="btn-cancel-post-modal" class="btn-nav">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="btn-submit-post" class="btn-nav btn-nav-primary">
+                        Enviar a revisión
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 

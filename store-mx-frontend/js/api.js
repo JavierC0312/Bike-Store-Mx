@@ -24,10 +24,19 @@
         return `views/${archivoVista}`;
     };
 
+    const normalizarToken = (valor) => {
+        if (!valor || typeof valor !== 'string') return null;
+        const limpio = valor
+            .trim()
+            .replace(/^["']|["']$/g, '')
+            .replace(/^Bearer\s+/i, '')
+            .trim();
+        return limpio || null;
+    };
+
     const obtenerToken = () => {
         try {
-            const token = global.localStorage.getItem(CLAVE_TOKEN);
-            return token && token.trim() ? token.trim() : null;
+            return normalizarToken(global.localStorage.getItem(CLAVE_TOKEN));
         } catch {
             return null;
         }
@@ -70,10 +79,11 @@
     };
 
     const guardarSesion = (token, usuario) => {
-        if (!token || typeof token !== 'string') {
+        const tokenLimpio = normalizarToken(token);
+        if (!tokenLimpio) {
             throw new Error('Token de autenticación inválido.');
         }
-        global.localStorage.setItem(CLAVE_TOKEN, token.trim());
+        global.localStorage.setItem(CLAVE_TOKEN, tokenLimpio);
         global.localStorage.setItem(CLAVE_USUARIO, JSON.stringify(usuario || {}));
         global.dispatchEvent(new CustomEvent('storemx:session-changed', {
             detail: { autenticado: true, usuario: usuario || {} }

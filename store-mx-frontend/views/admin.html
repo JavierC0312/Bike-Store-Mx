@@ -220,6 +220,8 @@
                             <tbody id="admin-users-body"></tbody>
                         </table>
                     </div>
+
+                    <div id="admin-users-pagination" class="pagination-container" hidden></div>
                 </div>
             </section>
 
@@ -276,6 +278,8 @@
                             <tbody id="admin-products-body"></tbody>
                         </table>
                     </div>
+
+                    <div id="admin-products-pagination" class="pagination-container" hidden></div>
                 </div>
             </section>
 
@@ -338,7 +342,7 @@
                     </div>
                 </div>
 
-                <div class="panel-split">
+                <div class="panel-split panel-split-equal">
                     <section
                         id="admin-pending-blog-section"
                         class="panel-card"
@@ -349,6 +353,7 @@
                             Publicaciones enviadas por vendedores listas para revisar y autorizar.
                         </p>
                         <div id="admin-pending-blog-list" class="tickets-list" aria-live="polite"></div>
+                        <div id="admin-pending-blog-pagination" class="pagination-container" hidden></div>
                     </section>
 
                     <section
@@ -363,6 +368,7 @@
                             Artículos actualmente visibles en el blog comunitario.
                         </p>
                         <div id="admin-blog-list" class="tickets-list" aria-live="polite"></div>
+                        <div id="admin-approved-blog-pagination" class="pagination-container" hidden></div>
                     </section>
                 </div>
             </section>
@@ -391,13 +397,46 @@
 
                         <div id="admin-tickets-feedback" class="alert-banner" role="status" aria-live="polite"></div>
                         <div id="admin-tickets-list" class="tickets-list" aria-live="polite"></div>
+                        <div id="admin-tickets-pagination" class="pagination-container" hidden></div>
                     </section>
 
                     <section class="panel-card" aria-labelledby="admin-order-title">
-                        <h2 id="admin-order-title" class="support-panel-title">Supervisión de pedidos</h2>
-                        <p class="support-panel-subtitle">
-                            Actualiza el estado y código de rastreo de cualquier pedido por su ID.
-                        </p>
+                        <div class="panel-toolbar">
+                            <div>
+                                <h2 id="admin-order-title" class="support-panel-title">Supervisión de pedidos</h2>
+                                <p class="support-panel-subtitle">
+                                    Selecciona un pedido reciente para cargarlo al instante o ingresa su ID manualmente.
+                                </p>
+                            </div>
+                            <button type="button" id="btn-admin-refresh-orders" class="catalog-clear-btn">
+                                Actualizar
+                            </button>
+                        </div>
+
+                        <div class="order-quick-picker">
+                            <div class="form-group">
+                                <label for="admin-order-search">Buscar pedido (folio, cliente, estado o rastreo)</label>
+                                <input
+                                    type="search"
+                                    id="admin-order-search"
+                                    class="form-control"
+                                    placeholder="Ej. Ana, enviado, BSMX o primeros dígitos del folio..."
+                                >
+                            </div>
+                            <div class="form-group">
+                                <label for="admin-order-quick-select">Selector rápido de pedidos</label>
+                                <select id="admin-order-quick-select" class="form-control">
+                                    <option value="">Cargando pedidos recientes...</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div
+                            id="admin-order-selected-summary"
+                            class="order-selected-summary"
+                            aria-live="polite"
+                            hidden
+                        ></div>
 
                         <div id="admin-order-feedback" class="alert-banner" role="status" aria-live="polite"></div>
 
@@ -409,7 +448,7 @@
                                     id="admin-order-id"
                                     class="form-control"
                                     required
-                                    placeholder="Ej. 104 o UUID del pedido"
+                                    placeholder="Se llena al seleccionar arriba o pega un UUID"
                                     aria-describedby="admin-order-id-error"
                                 >
                                 <small id="admin-order-id-error" class="field-error"></small>
@@ -436,13 +475,26 @@
 
                             <div class="form-group">
                                 <label for="admin-order-tracking">Código de seguimiento (opcional)</label>
-                                <input
-                                    type="text"
-                                    id="admin-order-tracking"
-                                    class="form-control"
-                                    maxlength="80"
-                                    placeholder="Ej. MX-TRACK-90812"
-                                >
+                                <div class="input-with-action">
+                                    <input
+                                        type="text"
+                                        id="admin-order-tracking"
+                                        class="form-control"
+                                        maxlength="80"
+                                        placeholder="Ej. BSMX-20261216-A1B2C3"
+                                        aria-describedby="admin-order-tracking-hint"
+                                    >
+                                    <button
+                                        type="button"
+                                        id="btn-generate-tracking"
+                                        class="panel-action-btn tracking-generate-btn"
+                                    >
+                                        Generar código
+                                    </button>
+                                </div>
+                                <small id="admin-order-tracking-hint" class="field-hint">
+                                    Genera un código único automático o edítalo manualmente antes de guardar.
+                                </small>
                             </div>
 
                             <button type="submit" id="btn-admin-update-order" class="btn-block">
@@ -734,7 +786,7 @@
                     ×
                 </button>
             </header>
-            <div id="admin-blog-preview-content" class="blog-modal-content"></div>
+            <div id="admin-blog-preview-content" class="blog-modal-content blog-rich-document"></div>
         </article>
     </div>
 

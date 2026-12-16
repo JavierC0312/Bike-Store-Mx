@@ -1,13 +1,19 @@
 // src/middlewares/authMiddleware.js
 const { verifyToken } = require('../utils/jwt');
 
-const protect = (req, res, next) => {
-    let token;
+const extraerTokenBearer = (req) => {
+    const authHeader = req.headers?.authorization;
+    if (!authHeader || typeof authHeader !== 'string') return null;
 
-    // 1. Verificamos si la petición trae el header de "Authorization" con la palabra "Bearer"
-    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-        token = req.headers.authorization.split(' ')[1]; // Extraemos solo el token
-    }
+    const match = authHeader.trim().match(/^Bearer\s+(.+)$/i);
+    if (!match || !match[1]) return null;
+
+    const limpio = match[1].trim().replace(/^["']|["']$/g, '').trim();
+    return limpio || null;
+};
+
+const protect = (req, res, next) => {
+    const token = extraerTokenBearer(req);
 
     if (!token) {
         return res.status(401).json({ 
@@ -33,11 +39,7 @@ const protect = (req, res, next) => {
 };
 
 const optionalProtect = (req, res, next) => {
-    let token;
-
-    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-        token = req.headers.authorization.split(' ')[1];
-    }
+    const token = extraerTokenBearer(req);
 
     if (token) {
         try {

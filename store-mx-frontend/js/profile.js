@@ -24,8 +24,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const roleBadgeEl = document.getElementById('profile-role-badge');
     const detailsGridEl = document.getElementById('profile-details-grid');
+    const openProfileModalBtn = document.getElementById('btn-open-profile-modal');
     const primaryLinkEl = document.getElementById('profile-primary-link');
     const logoutBtn = document.getElementById('btn-profile-logout');
+
+    const profileModalBackdrop = document.getElementById('profile-edit-modal-backdrop');
+    const profileModal = document.getElementById('profile-edit-modal');
+    const profileModalCloseBtn = document.getElementById('profile-edit-modal-close');
+    const cancelProfileModalBtn = document.getElementById('btn-cancel-profile-modal');
 
     const profileForm = document.getElementById('profile-form');
     const formFeedbackEl = document.getElementById('profile-form-feedback');
@@ -48,6 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     let datosTokenServidor = null;
+    let ultimoElementoEnfocado = null;
 
     const notificar = (mensaje, tipo = 'info') => {
         if (UI && typeof UI.mostrarToast === 'function') {
@@ -168,6 +175,32 @@ document.addEventListener('DOMContentLoaded', () => {
         await cargarEstadisticasCliente();
     };
 
+    const abrirModalPerfil = (botonOrigen = null) => {
+        if (!profileModalBackdrop || !profileModal) return;
+        ultimoElementoEnfocado = botonOrigen || document.activeElement;
+        poblarFormulario();
+        limpiarBanner(formFeedbackEl);
+        [
+            [firstNameInput, firstNameError],
+            [lastNameInput, lastNameError],
+            [phoneInput, phoneError],
+            [addressInput, addressError]
+        ].forEach(([i, e]) => marcarErrorCampo(i, e, ''));
+        profileModalBackdrop.hidden = false;
+        document.body.classList.add('modal-open');
+        profileModal.focus();
+    };
+
+    const cerrarModalPerfil = () => {
+        if (!profileModalBackdrop || profileModalBackdrop.hidden) return;
+        profileModalBackdrop.hidden = true;
+        document.body.classList.remove('modal-open');
+        if (ultimoElementoEnfocado && typeof ultimoElementoEnfocado.focus === 'function') {
+            ultimoElementoEnfocado.focus();
+        }
+        ultimoElementoEnfocado = null;
+    };
+
     // Limpiar errores al escribir
     [
         [firstNameInput, firstNameError],
@@ -243,9 +276,10 @@ document.addEventListener('DOMContentLoaded', () => {
             // Actualiza localStorage y dispara storemx:session-changed para sincronizar el navbar
             Auth.guardarSesion(tokenActual, usuarioActualizado);
             renderizarResumenCuenta();
+            cerrarModalPerfil();
 
             mostrarBanner(
-                formFeedbackEl,
+                feedbackEl,
                 'Tus datos de perfil se actualizaron en tu sesión activa.',
                 'success'
             );
@@ -256,6 +290,26 @@ document.addEventListener('DOMContentLoaded', () => {
         } finally {
             saveProfileBtn.disabled = false;
             saveProfileBtn.textContent = 'Guardar cambios';
+        }
+    });
+
+    if (openProfileModalBtn) {
+        openProfileModalBtn.addEventListener('click', () => abrirModalPerfil(openProfileModalBtn));
+    }
+    if (profileModalCloseBtn) {
+        profileModalCloseBtn.addEventListener('click', cerrarModalPerfil);
+    }
+    if (cancelProfileModalBtn) {
+        cancelProfileModalBtn.addEventListener('click', cerrarModalPerfil);
+    }
+    if (profileModalBackdrop) {
+        profileModalBackdrop.addEventListener('click', (event) => {
+            if (event.target === profileModalBackdrop) cerrarModalPerfil();
+        });
+    }
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && profileModalBackdrop && !profileModalBackdrop.hidden) {
+            cerrarModalPerfil();
         }
     });
 
