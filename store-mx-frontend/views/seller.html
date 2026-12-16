@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Panel de Vendedor Bike Store MX: atención a clientes, seguimiento de pedidos y publicaciones del blog.">
     <title>Panel de Vendedor | Bike Store MX</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
     <link rel="stylesheet" href="../css/theme.css">
 </head>
 <body data-page="seller.html">
@@ -276,22 +277,38 @@
                             </div>
 
                             <div class="form-group">
-                                <label for="seller-post-content">Contenido completo</label>
-                                <textarea
-                                    id="seller-post-content"
-                                    class="form-control contact-message"
-                                    rows="6"
-                                    required
-                                    minlength="20"
-                                    placeholder="Escribe el artículo para la comunidad ciclista..."
-                                    aria-describedby="seller-post-content-error"
-                                ></textarea>
+                                <label for="seller-doc-input">Contenido enriquecido</label>
+                                <div class="editor-shell">
+                                    <div class="editor-import-bar">
+                                        <span class="editor-import-label">Editor Mini Word</span>
+                                        <div class="editor-import-actions">
+                                            <input
+                                                type="file"
+                                                id="seller-doc-input"
+                                                class="editor-file-input"
+                                                accept=".txt,.md,.docx"
+                                            >
+                                            <button type="button" id="btn-seller-import-doc" class="panel-action-btn">
+                                                Importar (.txt, .md, .docx)
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="seller-editor-host" class="editor-quill-host"></div>
+                                </div>
                                 <small id="seller-post-content-error" class="field-error"></small>
                             </div>
 
-                            <button type="submit" id="btn-publish-post" class="btn-block">
-                                Enviar a revisión
-                            </button>
+                            <div class="editor-actions-row">
+                                <button type="button" id="btn-cancel-edit-post" class="btn-nav" hidden>
+                                    Cancelar edición
+                                </button>
+                                <button type="button" id="btn-save-draft" class="btn-nav">
+                                    Guardar borrador
+                                </button>
+                                <button type="submit" id="btn-publish-post" class="btn-block">
+                                    Enviar a revisión
+                                </button>
+                            </div>
                         </form>
                     </section>
 
@@ -302,10 +319,15 @@
                                     Publicaciones del blog
                                 </h2>
                                 <p class="support-panel-subtitle">
-                                    Artículos enviados recientemente y publicaciones aprobadas visibles al público.
+                                    Tus artículos en revisión, publicados y borradores locales.
                                 </p>
                             </div>
-                            <a class="btn-nav" href="blog.html">Ir al blog público</a>
+                            <div class="editor-import-actions">
+                                <button type="button" id="btn-seller-refresh-blog" class="catalog-clear-btn">
+                                    Actualizar
+                                </button>
+                                <a class="btn-nav" href="blog.html">Ir al blog público</a>
+                            </div>
                         </div>
 
                         <div id="seller-blog-list" class="tickets-list" aria-live="polite"></div>
@@ -375,10 +397,35 @@
         </div>
     </div>
 
+    <!-- Modal de confirmación reutilizable (Vendedor) -->
+    <div id="seller-confirm-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="seller-confirm-modal"
+            class="confirm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="seller-confirm-title"
+            tabindex="-1"
+        >
+            <h2 id="seller-confirm-title" class="confirm-modal-title">Confirmar acción</h2>
+            <p id="seller-confirm-text" class="confirm-modal-text"></p>
+            <div class="confirm-modal-actions">
+                <button type="button" id="btn-seller-confirm-cancel" class="btn-nav">Cancelar</button>
+                <button type="button" id="btn-seller-confirm-ok" class="btn-confirm-danger">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <footer id="app-footer"></footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js" defer></script>
     <script src="../js/api.js"></script>
     <script src="../js/layout.js"></script>
+    <script src="../js/editor.js"></script>
     <script src="../js/seller.js"></script>
 </body>
 </html>

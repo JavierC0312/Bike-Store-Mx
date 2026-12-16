@@ -354,14 +354,17 @@
 
         if (navbarEl) {
             renderizarNavbar(navbarEl, { paginaActual });
-            global.addEventListener('storemx:session-changed', () => {
-                renderizarNavbar(navbarEl, { paginaActual });
-            });
-            global.addEventListener('storemx:unauthorized', (event) => {
-                renderizarNavbar(navbarEl, { paginaActual });
-                const mensaje = event.detail?.mensaje || 'Tu sesión expiró. Inicia sesión de nuevo.';
-                mostrarToast(mensaje, 'error');
-            });
+            if (navbarEl.dataset.layoutListeners !== 'true') {
+                navbarEl.dataset.layoutListeners = 'true';
+                global.addEventListener('storemx:session-changed', () => {
+                    renderizarNavbar(navbarEl, { paginaActual });
+                });
+                global.addEventListener('storemx:unauthorized', (event) => {
+                    renderizarNavbar(navbarEl, { paginaActual });
+                    const mensaje = event.detail?.mensaje || 'Tu sesión expiró. Inicia sesión de nuevo.';
+                    mostrarToast(mensaje, 'error');
+                });
+            }
         }
 
         if (footerEl) {

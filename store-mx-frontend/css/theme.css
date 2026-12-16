@@ -4045,7 +4045,8 @@ body.modal-open {
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
 }
 
-.panel-card + .panel-card {
+.panel-card + .panel-card,
+.panel-card + .panel-split {
     margin-top: 22px;
 }
 
@@ -4449,6 +4450,16 @@ body.modal-open {
     }
 }
 
+@media (max-width: 560px) {
+    .hero-video-player {
+        max-height: 250px;
+    }
+
+    .chart-canvas-wrap {
+        height: 220px;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .auth-container,
     .stat-card,
@@ -4460,6 +4471,10 @@ body.modal-open {
         animation: none;
     }
 
+    .home-about::before,
+    .home-media-section::before,
+    .home-faq::before,
+    .home-contact::before,
     .chart-card,
     .stat-card,
     .order-card,
@@ -4467,10 +4482,173 @@ body.modal-open {
         transition: none;
     }
 
+    .home-about.is-in-view::before,
+    .home-media-section.is-in-view::before,
+    .home-faq.is-in-view::before,
+    .home-contact.is-in-view::before,
     .chart-card:hover,
     .stat-card:hover,
     .order-card:hover,
     .ticket-card:hover {
         transform: none;
     }
+}
+
+/* ================= EDITOR ENRIQUECIDO MINI WORD (BLOQUE B) ================= */
+.editor-shell {
+    border: 1px solid var(--gris-borde);
+    border-radius: 6px;
+    background-color: var(--blanco-puro);
+    overflow: hidden;
+}
+
+.editor-import-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    background-color: var(--cafe-suave);
+    border-bottom: 1px solid var(--gris-borde);
+}
+
+.editor-import-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--cafe-cuero);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.editor-import-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.editor-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+}
+
+.editor-quill-host {
+    min-height: 220px;
+    font-family: var(--fuente-principal);
+    font-size: 15px;
+}
+
+.editor-shell .ql-toolbar.ql-snow {
+    border: none;
+    border-bottom: 1px solid var(--gris-borde);
+    background-color: var(--blanco-crema);
+    font-family: var(--fuente-principal);
+}
+
+.editor-shell .ql-container.ql-snow {
+    border: none;
+    min-height: 200px;
+    font-family: var(--fuente-principal);
+    font-size: 15px;
+    color: var(--negro-carbon);
+}
+
+.editor-fallback-textarea {
+    width: 100%;
+    min-height: 220px;
+    padding: 12px;
+    border: none;
+    font-family: var(--fuente-principal);
+    font-size: 15px;
+    resize: vertical;
+}
+
+.editor-fallback-textarea:focus {
+    outline: none;
+}
+
+.editor-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.editor-actions-row .btn-block {
+    flex: 1;
+    min-width: 180px;
+    margin-top: 0;
+}
+
+/* Contenido enriquecido en lectura del blog */
+.blog-modal-content h1,
+.blog-modal-content h2,
+.blog-modal-content h3 {
+    color: var(--verde-bosque);
+    font-family: var(--fuente-display);
+    margin-top: 8px;
+}
+
+.blog-modal-content ul,
+.blog-modal-content ol {
+    padding-left: 24px;
+}
+
+.blog-modal-content blockquote {
+    border-left: 4px solid var(--cafe-cuero);
+    background-color: var(--cafe-suave);
+    padding: 10px 14px;
+    border-radius: 0 4px 4px 0;
+    color: var(--negro-carbon);
+}
+
+.blog-modal-content a {
+    color: var(--verde-bosque);
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.ql-align-center {
+    text-align: center;
+}
+
+.ql-align-right {
+    text-align: right;
+}
+
+.ql-align-justify {
+    text-align: justify;
+}
+
+.table-actions-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.comment-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.comment-edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.field-hint {
+    display: block;
+    font-size: 12px;
+    color: var(--gris-texto);
+    margin-top: 4px;
 }

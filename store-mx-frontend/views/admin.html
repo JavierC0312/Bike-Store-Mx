@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Panel Administrativo Bike Store MX: gestión de usuarios, roles, productos, blog, tickets y pedidos.">
     <title>Panel Administrativo | Bike Store MX</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
     <link rel="stylesheet" href="../css/theme.css">
 </head>
 <body data-page="admin.html">
@@ -188,6 +189,10 @@
                         <button type="button" id="btn-refresh-users" class="catalog-clear-btn">
                             Actualizar usuarios
                         </button>
+
+                        <button type="button" id="btn-open-user-modal" class="btn-nav btn-nav-primary">
+                            + Nuevo usuario
+                        </button>
                     </div>
 
                     <div class="catalog-status-bar">
@@ -265,7 +270,7 @@
                                     <th>Categoría</th>
                                     <th>Precio</th>
                                     <th>Stock</th>
-                                    <th>Vista</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
                             <tbody id="admin-products-body"></tbody>
@@ -274,7 +279,7 @@
                 </div>
             </section>
 
-            <!-- Pestaña 4: Aprobación de Publicaciones -->
+            <!-- Pestaña 4: Aprobación y Moderación de Publicaciones -->
             <section
                 id="panel-admin-blog"
                 class="panel-tab-panel"
@@ -282,53 +287,81 @@
                 aria-labelledby="tab-admin-blog"
                 hidden
             >
-                <div class="panel-split">
-                    <section class="panel-card" aria-labelledby="admin-approve-title">
-                        <h2 id="admin-approve-title" class="support-panel-title">Aprobar publicación</h2>
-                        <p class="support-panel-subtitle">
-                            Ingresa el ID de una publicación enviada por un vendedor para autorizar su visibilidad pública en el blog.
-                        </p>
-
-                        <div id="admin-blog-feedback" class="alert-banner" role="status" aria-live="polite"></div>
-
-                        <form id="admin-approve-post-form" novalidate>
-                            <div class="form-group">
-                                <label for="admin-post-id">ID de la publicación</label>
-                                <input
-                                    type="text"
-                                    id="admin-post-id"
-                                    class="form-control"
-                                    required
-                                    placeholder="Ej. 12 o UUID de la publicación"
-                                    aria-describedby="admin-post-id-error"
-                                >
-                                <small id="admin-post-id-error" class="field-error"></small>
-                            </div>
-
-                            <button type="submit" id="btn-approve-post" class="btn-block">
-                                Aprobar publicación
-                            </button>
-                        </form>
-
-                        <div class="checkout-block">
-                            <h3 class="support-panel-title">Pendientes registrados en sesión</h3>
-                            <div id="admin-pending-blog-list" class="tickets-list" aria-live="polite"></div>
+                <div class="panel-card">
+                    <div class="panel-toolbar">
+                        <div class="panel-search-box">
+                            <label for="admin-blog-search">Buscar publicación</label>
+                            <input
+                                type="search"
+                                id="admin-blog-search"
+                                class="form-control"
+                                placeholder="Filtrar por ID, título o autor..."
+                                autocomplete="off"
+                            >
                         </div>
+
+                        <div class="catalog-control-group">
+                            <label for="admin-blog-status-filter">Estado</label>
+                            <select id="admin-blog-status-filter" class="form-control">
+                                <option value="">Todos los estados</option>
+                                <option value="pendiente">Pendientes</option>
+                                <option value="aprobado">Aprobados</option>
+                            </select>
+                        </div>
+
+                        <button type="button" id="btn-clear-blog-filter" class="catalog-clear-btn">
+                            Limpiar filtro
+                        </button>
+
+                        <button type="button" id="btn-refresh-blog" class="catalog-clear-btn">
+                            Actualizar
+                        </button>
+
+                        <button type="button" id="btn-open-blog-editor" class="btn-nav btn-nav-primary">
+                            + Nueva publicación
+                        </button>
+
+                        <a class="btn-nav" href="blog.html">Abrir blog</a>
+                    </div>
+
+                    <div class="catalog-status-bar">
+                        <p id="admin-blog-count" class="catalog-count" aria-live="polite">
+                            Cargando publicaciones...
+                        </p>
+                    </div>
+
+                    <div id="admin-blog-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                    <div id="admin-blog-loading" class="catalog-loading" role="status" aria-live="polite" hidden>
+                        <span class="spinner-dark" aria-hidden="true"></span>
+                        <span>Cargando publicaciones...</span>
+                    </div>
+                </div>
+
+                <div class="panel-split">
+                    <section
+                        id="admin-pending-blog-section"
+                        class="panel-card"
+                        aria-labelledby="admin-pending-posts-title"
+                    >
+                        <h2 id="admin-pending-posts-title" class="support-panel-title">Pendientes de aprobación</h2>
+                        <p class="support-panel-subtitle">
+                            Publicaciones enviadas por vendedores listas para revisar y autorizar.
+                        </p>
+                        <div id="admin-pending-blog-list" class="tickets-list" aria-live="polite"></div>
                     </section>
 
-                    <section class="panel-card" aria-labelledby="admin-approved-posts-title">
-                        <div class="panel-toolbar">
-                            <div>
-                                <h2 id="admin-approved-posts-title" class="support-panel-title">
-                                    Publicaciones aprobadas
-                                </h2>
-                                <p class="support-panel-subtitle">
-                                    Artículos actualmente visibles en el blog comunitario.
-                                </p>
-                            </div>
-                            <a class="btn-nav" href="blog.html">Abrir blog</a>
-                        </div>
-
+                    <section
+                        id="admin-approved-blog-section"
+                        class="panel-card"
+                        aria-labelledby="admin-approved-posts-title"
+                    >
+                        <h2 id="admin-approved-posts-title" class="support-panel-title">
+                            Publicaciones aprobadas
+                        </h2>
+                        <p class="support-panel-subtitle">
+                            Artículos actualmente visibles en el blog comunitario.
+                        </p>
                         <div id="admin-blog-list" class="tickets-list" aria-live="polite"></div>
                     </section>
                 </div>
@@ -565,9 +598,9 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="prod-image">URL de imagen (opcional)</label>
+                        <label for="prod-image">URL o ruta de imagen (opcional)</label>
                         <input
-                            type="url"
+                            type="text"
                             id="prod-image"
                             class="form-control"
                             placeholder="../assets/img/cat-bicicletas.webp"
@@ -676,10 +709,275 @@
         </div>
     </div>
 
+    <!-- Modal: Vista previa de publicación del blog -->
+    <div id="admin-blog-preview-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <article
+            id="admin-blog-preview-modal"
+            class="blog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-blog-preview-title"
+            tabindex="-1"
+        >
+            <header class="blog-modal-header">
+                <div>
+                    <span id="admin-blog-preview-badge" class="order-status-badge"></span>
+                    <h2 id="admin-blog-preview-title" class="blog-modal-title"></h2>
+                    <div id="admin-blog-preview-meta" class="blog-modal-meta"></div>
+                </div>
+                <button
+                    type="button"
+                    id="admin-blog-preview-close"
+                    class="blog-modal-close"
+                    aria-label="Cerrar vista previa"
+                >
+                    ×
+                </button>
+            </header>
+            <div id="admin-blog-preview-content" class="blog-modal-content"></div>
+        </article>
+    </div>
+
+    <!-- Modal: Confirmar cambio crítico de pedido -->
+    <div id="admin-order-confirm-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="admin-order-confirm-modal"
+            class="confirm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-order-confirm-title"
+            tabindex="-1"
+        >
+            <h2 id="admin-order-confirm-title" class="confirm-modal-title">¿Confirmar cambio de estado?</h2>
+            <p id="admin-order-confirm-text" class="confirm-modal-text"></p>
+            <div class="confirm-modal-actions">
+                <button type="button" id="btn-cancel-order-confirm" class="btn-nav">Cancelar</button>
+                <button type="button" id="btn-confirm-order-status" class="btn-nav btn-nav-primary">
+                    Confirmar cambio
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Crear o editar usuario -->
+    <div id="admin-user-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="admin-user-modal"
+            class="blog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-user-modal-title"
+            tabindex="-1"
+        >
+            <header class="blog-modal-header">
+                <div>
+                    <h2 id="admin-user-modal-title" class="blog-modal-title">Registrar nuevo usuario</h2>
+                </div>
+                <button
+                    type="button"
+                    id="admin-user-modal-close"
+                    class="blog-modal-close"
+                    aria-label="Cerrar formulario de usuario"
+                >
+                    ×
+                </button>
+            </header>
+
+            <form id="admin-user-form" novalidate>
+                <div id="admin-user-form-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="user-first-name">Nombre</label>
+                        <input
+                            type="text"
+                            id="user-first-name"
+                            class="form-control"
+                            required
+                            placeholder="Ej. Laura"
+                            aria-describedby="user-first-name-error"
+                        >
+                        <small id="user-first-name-error" class="field-error"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="user-last-name">Apellido</label>
+                        <input
+                            type="text"
+                            id="user-last-name"
+                            class="form-control"
+                            required
+                            placeholder="Ej. Méndez"
+                            aria-describedby="user-last-name-error"
+                        >
+                        <small id="user-last-name-error" class="field-error"></small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="user-email">Correo electrónico</label>
+                    <input
+                        type="email"
+                        id="user-email"
+                        class="form-control"
+                        required
+                        placeholder="usuario@bikestoremx.com"
+                        aria-describedby="user-email-error"
+                    >
+                    <small id="user-email-error" class="field-error"></small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="user-role">Rol asignado</label>
+                        <select id="user-role" class="form-control" required aria-describedby="user-role-hint">
+                            <option value="2">Cliente (Rol 2)</option>
+                            <option value="3">Vendedor (Rol 3)</option>
+                            <option value="4">Administrador (Rol 4)</option>
+                            <option value="5">Técnico (Rol 5)</option>
+                        </select>
+                        <small id="user-role-hint" class="field-hint"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="user-password">Contraseña</label>
+                        <input
+                            type="password"
+                            id="user-password"
+                            class="form-control"
+                            minlength="6"
+                            autocomplete="new-password"
+                            placeholder="Mínimo 6 caracteres"
+                            aria-describedby="user-password-hint user-password-error"
+                        >
+                        <small id="user-password-hint" class="field-hint"></small>
+                        <small id="user-password-error" class="field-error"></small>
+                    </div>
+                </div>
+
+                <div class="confirm-modal-actions">
+                    <button type="button" id="btn-cancel-user" class="btn-nav">Cancelar</button>
+                    <button type="submit" id="btn-save-user" class="btn-nav btn-nav-primary">
+                        Guardar usuario
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Crear o editar publicación del blog (Admin) -->
+    <div id="admin-blog-editor-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="admin-blog-editor-modal"
+            class="blog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-blog-editor-title"
+            tabindex="-1"
+        >
+            <header class="blog-modal-header">
+                <div>
+                    <h2 id="admin-blog-editor-title" class="blog-modal-title">Nueva publicación de blog</h2>
+                </div>
+                <button
+                    type="button"
+                    id="admin-blog-editor-close"
+                    class="blog-modal-close"
+                    aria-label="Cerrar editor de publicación"
+                >
+                    ×
+                </button>
+            </header>
+
+            <form id="admin-blog-editor-form" novalidate>
+                <div id="admin-blog-editor-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="admin-blog-title">Título del artículo</label>
+                        <input
+                            type="text"
+                            id="admin-blog-title"
+                            class="form-control"
+                            required
+                            minlength="5"
+                            maxlength="140"
+                            placeholder="Ej. Mantenimiento preventivo de transmisión"
+                            aria-describedby="admin-blog-title-error"
+                        >
+                        <small id="admin-blog-title-error" class="field-error"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="admin-blog-approved">Estado de publicación</label>
+                        <select id="admin-blog-approved" class="form-control">
+                            <option value="true">Aprobado (visible en blog)</option>
+                            <option value="false">Pendiente de aprobación</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="admin-blog-doc-input">Contenido enriquecido</label>
+                    <div class="editor-shell">
+                        <div class="editor-import-bar">
+                            <span class="editor-import-label">Editor Mini Word</span>
+                            <div class="editor-import-actions">
+                                <input
+                                    type="file"
+                                    id="admin-blog-doc-input"
+                                    class="editor-file-input"
+                                    accept=".txt,.md,.docx"
+                                >
+                                <button type="button" id="btn-admin-blog-import-doc" class="panel-action-btn">
+                                    Importar (.txt, .md, .docx)
+                                </button>
+                            </div>
+                        </div>
+                        <div id="admin-blog-editor-host" class="editor-quill-host"></div>
+                    </div>
+                    <small id="admin-blog-content-error" class="field-error"></small>
+                </div>
+
+                <div class="confirm-modal-actions">
+                    <button type="button" id="btn-cancel-blog-editor" class="btn-nav">Cancelar</button>
+                    <button type="submit" id="btn-save-blog-post" class="btn-nav btn-nav-primary">
+                        Guardar publicación
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Confirmar eliminación (Usuarios / Productos) -->
+    <div id="admin-delete-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="admin-delete-modal"
+            class="confirm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-delete-modal-title"
+            tabindex="-1"
+        >
+            <h2 id="admin-delete-modal-title" class="confirm-modal-title">¿Confirmar eliminación?</h2>
+            <p id="admin-delete-modal-text" class="confirm-modal-text"></p>
+            <div class="confirm-modal-actions">
+                <button type="button" id="btn-cancel-delete" class="btn-nav">Cancelar</button>
+                <button type="button" id="btn-confirm-delete" class="btn-nav btn-nav-logout">
+                    Sí, eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <footer id="app-footer"></footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js" defer></script>
     <script src="../js/api.js"></script>
     <script src="../js/layout.js"></script>
+    <script src="../js/editor.js"></script>
     <script src="../js/admin.js"></script>
 </body>
 </html>

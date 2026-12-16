@@ -32,4 +32,22 @@ const protect = (req, res, next) => {
     }
 };
 
-module.exports = { protect };
+const optionalProtect = (req, res, next) => {
+    let token;
+
+    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+        token = req.headers.authorization.split(' ')[1];
+    }
+
+    if (token) {
+        try {
+            req.user = verifyToken(token);
+        } catch {
+            // Si el token es inválido o expiró, se trata como visitante en rutas públicas/opcionales
+        }
+    }
+
+    next();
+};
+
+module.exports = { protect, optionalProtect };

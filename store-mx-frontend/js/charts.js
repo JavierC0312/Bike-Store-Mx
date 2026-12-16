@@ -172,6 +172,7 @@
         if (!panel) return;
 
         if (!Array.isArray(productos) || productos.length === 0) {
+            destruirSiExiste('catalog-availability-chart');
             panel.hidden = true;
             return;
         }
@@ -336,9 +337,19 @@
         );
     };
 
+    const destruirTodos = () => {
+        instancias.forEach((chart) => {
+            if (chart && typeof chart.destroy === 'function') {
+                chart.destroy();
+            }
+        });
+        instancias.clear();
+    };
+
     global.StoreMX = global.StoreMX || {};
     global.StoreMX.Charts = {
         renderizarGrafico,
+        destruirTodos,
         renderizarInicio,
         renderizarCatalogo,
         renderizarProducto,

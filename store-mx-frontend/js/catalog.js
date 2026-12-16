@@ -356,6 +356,7 @@ document.addEventListener('DOMContentLoaded', () => {
             emptyMsgEl.textContent = 'Aún no hay productos publicados en el catálogo.';
             emptyEl.hidden = false;
             gridEl.replaceChildren();
+            window.StoreMX?.Charts?.renderizarCatalogo([]);
             return;
         }
 
@@ -365,6 +366,7 @@ document.addEventListener('DOMContentLoaded', () => {
             emptyMsgEl.textContent = 'Intenta con otra búsqueda o restablece los filtros para ver todo el catálogo.';
             emptyEl.hidden = false;
             gridEl.replaceChildren();
+            window.StoreMX?.Charts?.renderizarCatalogo([]);
             return;
         }
 

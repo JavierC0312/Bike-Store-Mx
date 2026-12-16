@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const Auth = window.StoreMX?.Auth;
     const API = window.StoreMX?.API;
     const UI = window.StoreMX?.UI;
+    const Editor = window.StoreMX?.Editor;
 
     if (!Auth || !API) return;
 
@@ -20,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    const usuarioActual = Auth.obtenerUsuario();
+    let usuarioActual = Auth.obtenerUsuario();
 
     // Estadísticas
     const statUsersTotal = document.getElementById('stat-users-total');
@@ -46,11 +47,33 @@ document.addEventListener('DOMContentLoaded', () => {
     const userSearchInput = document.getElementById('admin-user-search');
     const userRoleFilter = document.getElementById('admin-user-role-filter');
     const refreshUsersBtn = document.getElementById('btn-refresh-users');
+    const openUserModalBtn = document.getElementById('btn-open-user-modal');
     const usersCountEl = document.getElementById('admin-users-count');
     const usersFeedbackEl = document.getElementById('admin-users-feedback');
     const usersLoadingEl = document.getElementById('admin-users-loading');
     const usersTableWrap = document.getElementById('admin-users-table-wrap');
     const usersBody = document.getElementById('admin-users-body');
+
+    // Modal crear / editar usuario
+    const userModalBackdrop = document.getElementById('admin-user-modal-backdrop');
+    const userModal = document.getElementById('admin-user-modal');
+    const userModalTitle = document.getElementById('admin-user-modal-title');
+    const userModalCloseBtn = document.getElementById('admin-user-modal-close');
+    const userForm = document.getElementById('admin-user-form');
+    const userFormFeedback = document.getElementById('admin-user-form-feedback');
+    const userFirstNameInput = document.getElementById('user-first-name');
+    const userFirstNameError = document.getElementById('user-first-name-error');
+    const userLastNameInput = document.getElementById('user-last-name');
+    const userLastNameError = document.getElementById('user-last-name-error');
+    const userEmailInput = document.getElementById('user-email');
+    const userEmailError = document.getElementById('user-email-error');
+    const userRoleSelect = document.getElementById('user-role');
+    const userRoleHint = document.getElementById('user-role-hint');
+    const userPasswordInput = document.getElementById('user-password');
+    const userPasswordHint = document.getElementById('user-password-hint');
+    const userPasswordError = document.getElementById('user-password-error');
+    const cancelUserBtn = document.getElementById('btn-cancel-user');
+    const saveUserBtn = document.getElementById('btn-save-user');
 
     // Modal de rol
     const roleModalBackdrop = document.getElementById('admin-role-modal-backdrop');
@@ -70,9 +93,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const productsTableWrap = document.getElementById('admin-products-table-wrap');
     const productsBody = document.getElementById('admin-products-body');
 
-    // Modal nuevo producto
+    // Modal nuevo / editar producto
     const productModalBackdrop = document.getElementById('admin-product-modal-backdrop');
     const productModal = document.getElementById('admin-product-modal');
+    const productModalTitle = document.getElementById('admin-product-modal-title');
     const productModalCloseBtn = document.getElementById('admin-product-modal-close');
     const cancelProductBtn = document.getElementById('btn-cancel-product');
     const productForm = document.getElementById('admin-product-form');
@@ -93,19 +117,67 @@ document.addEventListener('DOMContentLoaded', () => {
     const saveProductBtn = document.getElementById('btn-save-product');
 
     // Blog
-    const approvePostForm = document.getElementById('admin-approve-post-form');
-    const postIdInput = document.getElementById('admin-post-id');
-    const postIdError = document.getElementById('admin-post-id-error');
+    const blogSearchInput = document.getElementById('admin-blog-search');
+    const blogStatusFilter = document.getElementById('admin-blog-status-filter');
+    const clearBlogFilterBtn = document.getElementById('btn-clear-blog-filter');
+    const refreshBlogBtn = document.getElementById('btn-refresh-blog');
+    const openBlogEditorBtn = document.getElementById('btn-open-blog-editor');
+    const blogCountEl = document.getElementById('admin-blog-count');
     const blogFeedbackEl = document.getElementById('admin-blog-feedback');
+    const blogLoadingEl = document.getElementById('admin-blog-loading');
+    const pendingBlogSection = document.getElementById('admin-pending-blog-section');
+    const approvedBlogSection = document.getElementById('admin-approved-blog-section');
     const pendingBlogListEl = document.getElementById('admin-pending-blog-list');
     const blogListEl = document.getElementById('admin-blog-list');
 
-    // Modal confirmar aprobación
+    // Modal crear / editar publicación de blog
+    const blogEditorModalBackdrop = document.getElementById('admin-blog-editor-modal-backdrop');
+    const blogEditorModal = document.getElementById('admin-blog-editor-modal');
+    const blogEditorTitleEl = document.getElementById('admin-blog-editor-title');
+    const blogEditorCloseBtn = document.getElementById('admin-blog-editor-close');
+    const blogEditorForm = document.getElementById('admin-blog-editor-form');
+    const blogEditorFeedback = document.getElementById('admin-blog-editor-feedback');
+    const adminBlogTitleInput = document.getElementById('admin-blog-title');
+    const adminBlogTitleError = document.getElementById('admin-blog-title-error');
+    const adminBlogApprovedSelect = document.getElementById('admin-blog-approved');
+    const adminBlogDocInput = document.getElementById('admin-blog-doc-input');
+    const adminBlogImportDocBtn = document.getElementById('btn-admin-blog-import-doc');
+    const adminBlogEditorHost = document.getElementById('admin-blog-editor-host');
+    const adminBlogContentError = document.getElementById('admin-blog-content-error');
+    const cancelBlogEditorBtn = document.getElementById('btn-cancel-blog-editor');
+    const saveBlogPostBtn = document.getElementById('btn-save-blog-post');
+
+    // Modal confirmar eliminación (Usuarios / Productos)
+    const deleteModalBackdrop = document.getElementById('admin-delete-modal-backdrop');
+    const deleteModal = document.getElementById('admin-delete-modal');
+    const deleteModalTitle = document.getElementById('admin-delete-modal-title');
+    const deleteModalText = document.getElementById('admin-delete-modal-text');
+    const cancelDeleteBtn = document.getElementById('btn-cancel-delete');
+    const confirmDeleteBtn = document.getElementById('btn-confirm-delete');
+
+    // Modal confirmar acción sobre publicación
     const approveModalBackdrop = document.getElementById('admin-approve-modal-backdrop');
     const approveModal = document.getElementById('admin-approve-modal');
+    const approveModalTitle = document.getElementById('admin-approve-modal-title');
     const approveModalText = document.getElementById('admin-approve-modal-text');
     const cancelApproveBtn = document.getElementById('btn-cancel-approve');
     const confirmApproveBtn = document.getElementById('btn-confirm-approve');
+
+    // Modal vista previa blog
+    const blogPreviewModalBackdrop = document.getElementById('admin-blog-preview-modal-backdrop');
+    const blogPreviewModal = document.getElementById('admin-blog-preview-modal');
+    const blogPreviewCloseBtn = document.getElementById('admin-blog-preview-close');
+    const blogPreviewBadge = document.getElementById('admin-blog-preview-badge');
+    const blogPreviewTitle = document.getElementById('admin-blog-preview-title');
+    const blogPreviewMeta = document.getElementById('admin-blog-preview-meta');
+    const blogPreviewContent = document.getElementById('admin-blog-preview-content');
+
+    // Modal confirmar cambio crítico de pedido
+    const orderConfirmModalBackdrop = document.getElementById('admin-order-confirm-modal-backdrop');
+    const orderConfirmModal = document.getElementById('admin-order-confirm-modal');
+    const orderConfirmText = document.getElementById('admin-order-confirm-text');
+    const cancelOrderConfirmBtn = document.getElementById('btn-cancel-order-confirm');
+    const confirmOrderStatusBtn = document.getElementById('btn-confirm-order-status');
 
     // Tickets y Pedidos
     const refreshTicketsBtn = document.getElementById('btn-admin-refresh-tickets');
@@ -170,10 +242,37 @@ document.addEventListener('DOMContentLoaded', () => {
     let postsBlog = [];
     let tickets = [];
     let usuarioObjetivoRol = null;
-    let postIdPendienteAprobar = '';
+    let usuarioEnEdicion = null;
+    let productoEnEdicion = null;
+    let postEnEdicionAdmin = null;
+    let accionBlogPendiente = null;
+    let accionEliminarPendiente = null;
     let ticketActivo = null;
     let mensajesActivos = [];
     let ultimoElementoEnfocado = null;
+
+    const adminBlogEditor = Editor
+        ? Editor.crearEditor({
+            hostEl: adminBlogEditorHost,
+            fileInputEl: adminBlogDocInput,
+            importBtnEl: adminBlogImportDocBtn,
+            onImportar: (res) => {
+                if (res.ok) {
+                    if (adminBlogContentError) adminBlogContentError.textContent = '';
+                    if (blogEditorFeedback) {
+                        mostrarBanner(blogEditorFeedback, `Documento "${res.nombre}" importado al editor.`, 'info');
+                    }
+                    notificar('Documento importado correctamente.', 'success');
+                } else if (blogEditorFeedback) {
+                    mostrarBanner(blogEditorFeedback, res.error, 'error');
+                }
+            },
+            onCambio: () => {
+                if (adminBlogContentError) adminBlogContentError.textContent = '';
+                if (blogEditorFeedback) limpiarBanner(blogEditorFeedback);
+            }
+        })
+        : null;
 
     const normalizarTexto = (texto) => String(texto || '')
         .normalize('NFD')
@@ -275,7 +374,7 @@ document.addEventListener('DOMContentLoaded', () => {
         statSellersTotal.textContent = String(conteoRoles.vendedor);
         statProductsTotal.textContent = String(productos.length);
         statTicketsOpen.textContent = String(ticketsAbiertos);
-        statBlogTotal.textContent = String(postsBlog.length);
+        statBlogTotal.textContent = String(postsBlog.filter((p) => Boolean(p.is_approved)).length);
 
         const fragRoles = document.createDocumentFragment();
         Object.entries(conteoRoles).forEach(([clave, cantidad]) => {
@@ -323,12 +422,62 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // ================= USUARIOS Y ROLES =================
+    const abrirModalEliminar = (titulo, mensaje, onConfirmar, botonOrigen) => {
+        if (!deleteModalBackdrop || !deleteModal) return;
+        deleteModalTitle.textContent = titulo;
+        deleteModalText.textContent = mensaje;
+        accionEliminarPendiente = onConfirmar;
+        abrirModal(deleteModalBackdrop, deleteModal, botonOrigen);
+    };
+
+    const abrirModalUsuario = (usuario = null, botonOrigen = null) => {
+        if (!userModalBackdrop || !userModal) return;
+        usuarioEnEdicion = usuario;
+        limpiarBanner(userFormFeedback);
+        [
+            [userFirstNameInput, userFirstNameError],
+            [userLastNameInput, userLastNameError],
+            [userEmailInput, userEmailError],
+            [userPasswordInput, userPasswordError]
+        ].forEach(([i, e]) => marcarErrorCampo(i, e, ''));
+
+        if (usuario) {
+            const esPropioAdmin = String(usuario.id) === String(usuarioActual?.id);
+            const rolActualId = Number(usuario.role_id) ||
+                ROLE_NAME_TO_ID[normalizarTexto(usuario?.roles?.name || 'cliente')] || 2;
+            userModalTitle.textContent = esPropioAdmin ? 'Editar mis datos' : 'Editar usuario';
+            saveUserBtn.textContent = 'Guardar cambios';
+            userFirstNameInput.value = usuario.first_name || '';
+            userLastNameInput.value = usuario.last_name || '';
+            userEmailInput.value = usuario.email || '';
+            userRoleSelect.value = String(rolActualId);
+            userRoleSelect.disabled = esPropioAdmin;
+            userRoleHint.textContent = esPropioAdmin
+                ? 'Por seguridad, no puedes cambiar tu propio rol.'
+                : '';
+            userPasswordInput.value = '';
+            userPasswordInput.required = false;
+            userPasswordHint.textContent = 'Déjala vacía si no deseas cambiar la contraseña.';
+        } else {
+            userModalTitle.textContent = 'Registrar nuevo usuario';
+            saveUserBtn.textContent = 'Crear usuario';
+            userForm.reset();
+            userRoleSelect.disabled = false;
+            userRoleSelect.value = '2';
+            userRoleHint.textContent = '';
+            userPasswordInput.required = true;
+            userPasswordHint.textContent = 'Obligatoria (mínimo 6 caracteres).';
+        }
+
+        abrirModal(userModalBackdrop, userModal, botonOrigen);
+    };
+
     const abrirModalRol = (usuario, botonOrigen) => {
         usuarioObjetivoRol = usuario;
         const nombre = [usuario.first_name, usuario.last_name].filter(Boolean).join(' ').trim() || usuario.email;
         const rolActualClave = normalizarTexto(usuario?.roles?.name || 'cliente');
         roleModalUserText.textContent = `Usuario: ${nombre} (${usuario.email})`;
-        roleSelect.value = String(ROLE_NAME_TO_ID[rolActualClave] || 2);
+        roleSelect.value = String(usuario.role_id || ROLE_NAME_TO_ID[rolActualClave] || 2);
         abrirModal(roleModalBackdrop, roleModal, botonOrigen);
     };
 
@@ -381,20 +530,56 @@ document.addEventListener('DOMContentLoaded', () => {
             tdFecha.textContent = formatearFecha(u.created_at);
 
             const tdAccion = document.createElement('td');
+            const acciones = document.createElement('div');
+            acciones.className = 'table-actions-group';
+
             if (esPropioAdmin) {
+                const editSelfBtn = document.createElement('button');
+                editSelfBtn.type = 'button';
+                editSelfBtn.className = 'panel-action-btn';
+                editSelfBtn.textContent = 'Editar datos';
+                editSelfBtn.addEventListener('click', () => abrirModalUsuario(u, editSelfBtn));
+
                 const span = document.createElement('span');
                 span.className = 'cart-item-meta';
-                span.textContent = 'Protegido';
-                tdAccion.appendChild(span);
+                span.textContent = 'Sesión protegida';
+
+                acciones.append(editSelfBtn, span);
             } else {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'panel-action-btn';
-                btn.textContent = 'Cambiar rol';
-                btn.addEventListener('click', () => abrirModalRol(u, btn));
-                tdAccion.appendChild(btn);
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'panel-action-btn';
+                editBtn.textContent = 'Editar';
+                editBtn.addEventListener('click', () => abrirModalUsuario(u, editBtn));
+
+                const roleBtn = document.createElement('button');
+                roleBtn.type = 'button';
+                roleBtn.className = 'panel-action-btn';
+                roleBtn.textContent = 'Rol';
+                roleBtn.addEventListener('click', () => abrirModalRol(u, roleBtn));
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn-nav btn-nav-logout';
+                delBtn.textContent = 'Eliminar';
+                delBtn.addEventListener('click', () => {
+                    abrirModalEliminar(
+                        '¿Eliminar usuario?',
+                        `Se eliminará la cuenta de ${nombreCompleto} (${u.email}). Esta acción no se puede deshacer.`,
+                        async () => {
+                            await API.delete(`/admin/users/${encodeURIComponent(u.id)}`);
+                            mostrarBanner(usersFeedbackEl, `Usuario ${u.email} eliminado correctamente.`, 'success');
+                            notificar('Usuario eliminado correctamente.', 'success');
+                            await cargarUsuarios();
+                        },
+                        delBtn
+                    );
+                });
+
+                acciones.append(editBtn, roleBtn, delBtn);
             }
 
+            tdAccion.appendChild(acciones);
             tr.append(tdNombre, tdEmail, tdRol, tdFecha, tdAccion);
             fragmento.appendChild(tr);
         });
@@ -440,6 +625,50 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         prodCategorySelect.replaceChildren(...opciones);
+    };
+
+    const abrirModalProducto = (producto = null, botonOrigen = null) => {
+        productoEnEdicion = producto;
+        limpiarBanner(productFormFeedback);
+        [
+            [prodSkuInput, prodSkuError],
+            [prodBrandInput, prodBrandError],
+            [prodNameInput, prodNameError],
+            [prodPriceInput, prodPriceError],
+            [prodStockInput, prodStockError]
+        ].forEach(([i, e]) => marcarErrorCampo(i, e, ''));
+
+        if (producto) {
+            if (productModalTitle) productModalTitle.textContent = `Editar producto (${producto.sku || ''})`;
+            saveProductBtn.textContent = 'Guardar cambios';
+            prodSkuInput.value = producto.sku || '';
+            prodBrandInput.value = producto.brand || '';
+            prodNameInput.value = producto.name || '';
+            prodPriceInput.value = producto.price !== undefined && producto.price !== null ? String(producto.price) : '0';
+            prodStockInput.value = producto.stock !== undefined && producto.stock !== null ? String(producto.stock) : '0';
+            prodImageInput.value = producto.image_url || '';
+            prodDescriptionInput.value = producto.description || '';
+
+            if (producto.category_id) {
+                const valorCat = String(producto.category_id);
+                const existe = Array.from(prodCategorySelect.options).some((opt) => opt.value === valorCat);
+                if (!existe) {
+                    const opt = document.createElement('option');
+                    opt.value = valorCat;
+                    opt.textContent = producto?.categories?.name || `Categoría #${valorCat}`;
+                    prodCategorySelect.appendChild(opt);
+                }
+                prodCategorySelect.value = valorCat;
+            } else {
+                prodCategorySelect.value = '';
+            }
+        } else {
+            if (productModalTitle) productModalTitle.textContent = 'Registrar nuevo producto';
+            saveProductBtn.textContent = 'Guardar producto';
+            productForm.reset();
+        }
+
+        abrirModal(productModalBackdrop, productModal, botonOrigen);
     };
 
     const renderizarProductos = () => {
@@ -489,14 +718,43 @@ document.addEventListener('DOMContentLoaded', () => {
             badge.textContent = stock > 0 ? `${stock} uds.` : 'Agotado';
             tdStock.appendChild(badge);
 
-            const tdLink = document.createElement('td');
+            const tdAcciones = document.createElement('td');
+            const acciones = document.createElement('div');
+            acciones.className = 'table-actions-group';
+
             const link = document.createElement('a');
             link.className = 'panel-action-btn';
             link.href = Auth.resolverRutaVista(`product.html?id=${encodeURIComponent(p.id)}`);
             link.textContent = 'Ver';
-            tdLink.appendChild(link);
 
-            tr.append(tdSku, tdName, tdBrand, tdCat, tdPrice, tdStock, tdLink);
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'panel-action-btn';
+            editBtn.textContent = 'Editar';
+            editBtn.addEventListener('click', () => abrirModalProducto(p, editBtn));
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn-nav btn-nav-logout';
+            delBtn.textContent = 'Eliminar';
+            delBtn.addEventListener('click', () => {
+                abrirModalEliminar(
+                    '¿Eliminar producto?',
+                    `Se desactivará "${p.name || 'Producto'}" (SKU: ${p.sku || 'N/A'}) del catálogo activo.`,
+                    async () => {
+                        await API.delete(`/products/${encodeURIComponent(p.id)}`);
+                        mostrarBanner(productsFeedbackEl, `Producto "${p.name}" eliminado del catálogo.`, 'success');
+                        notificar('Producto eliminado del catálogo.', 'success');
+                        await cargarProductos();
+                    },
+                    delBtn
+                );
+            });
+
+            acciones.append(link, editBtn, delBtn);
+            tdAcciones.appendChild(acciones);
+
+            tr.append(tdSku, tdName, tdBrand, tdCat, tdPrice, tdStock, tdAcciones);
             fragmento.appendChild(tr);
         });
 
@@ -523,7 +781,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // ================= BLOG (APROBACIÓN) =================
+    // ================= BLOG (FILTRO, APROBACIÓN, DESAPROBACIÓN Y BORRADO) =================
     const leerColaPendientesBlog = () => {
         try {
             const raw = localStorage.getItem('storemx_blog_pending_queue');
@@ -542,141 +800,265 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const renderizarPendientesBlog = () => {
-        if (!pendingBlogListEl) return;
-
-        const pendientes = leerColaPendientesBlog().filter((pend) => {
-            return !postsBlog.some(
-                (aprobado) => String(aprobado.id) === String(pend.id) || (pend.slug && String(aprobado.slug) === String(pend.slug))
-            );
-        });
-        guardarColaPendientesBlog(pendientes);
-
-        if (pendientes.length === 0) {
-            const empty = document.createElement('p');
-            empty.className = 'review-empty';
-            empty.textContent = 'No hay publicaciones pendientes registradas en este navegador. Puedes pegar cualquier ID arriba para aprobarlo.';
-            pendingBlogListEl.replaceChildren(empty);
-            return;
-        }
-
-        const fragmento = document.createDocumentFragment();
-        pendientes.forEach((post) => {
-            const card = document.createElement('article');
-            card.className = 'ticket-card';
-
-            const header = document.createElement('div');
-            header.className = 'ticket-card-header';
-
-            const wrap = document.createElement('div');
-            const meta = document.createElement('span');
-            meta.className = 'ticket-card-folio';
-            meta.textContent = `ID: ${post.id} · Autor: ${post.author || post?.users?.first_name || 'Vendedor'}`;
-
-            const title = document.createElement('h4');
-            title.className = 'ticket-card-subject';
-            title.textContent = post.title || 'Artículo pendiente';
-
-            wrap.append(meta, title);
-
-            const badge = document.createElement('span');
-            badge.className = 'order-status-badge ticket-status-revision';
-            badge.textContent = 'Pendiente';
-
-            header.append(wrap, badge);
-
-            const footer = document.createElement('div');
-            footer.className = 'ticket-card-footer';
-
-            const useBtn = document.createElement('button');
-            useBtn.type = 'button';
-            useBtn.className = 'panel-action-btn';
-            useBtn.textContent = 'Usar ID';
-            useBtn.addEventListener('click', () => {
-                postIdInput.value = String(post.id);
-                postIdInput.focus();
-            });
-
-            const approveBtn = document.createElement('button');
-            approveBtn.type = 'button';
-            approveBtn.className = 'btn-nav btn-nav-primary';
-            approveBtn.textContent = 'Aprobar';
-            approveBtn.addEventListener('click', () => {
-                postIdPendienteAprobar = String(post.id);
-                approveModalText.textContent = `Se autorizará la publicación "${post.title}" (ID: ${post.id}) para que sea visible en el blog.`;
-                abrirModal(approveModalBackdrop, approveModal, approveBtn);
-            });
-
-            footer.append(useBtn, approveBtn);
-            card.append(header, footer);
-            fragmento.appendChild(card);
-        });
-
-        pendingBlogListEl.replaceChildren(fragmento);
+    const obtenerNombreAutorBlog = (post) => {
+        const nombreCompleto = [post?.users?.first_name, post?.users?.last_name]
+            .filter(Boolean)
+            .join(' ')
+            .trim();
+        return nombreCompleto || post?.author || post?.users?.email || 'Equipo Bike Store MX';
     };
 
-    const renderizarBlog = () => {
-        renderizarPendientesBlog();
-        if (postsBlog.length === 0) {
-            const empty = document.createElement('p');
-            empty.className = 'review-empty';
-            empty.textContent = 'No hay publicaciones aprobadas todavía.';
-            blogListEl.replaceChildren(empty);
-            return;
+    const abrirModalAccionBlog = (tipo, post, triggerEl) => {
+        accionBlogPendiente = { tipo, post };
+        const titulo = post.title || `Publicación #${post.id}`;
+
+        if (tipo === 'aprobar') {
+            if (approveModalTitle) approveModalTitle.textContent = '¿Aprobar publicación?';
+            approveModalText.textContent = `Se autorizará la publicación "${titulo}" (ID: ${post.id}) para que sea visible al público en el blog.`;
+            confirmApproveBtn.className = 'btn-nav btn-nav-primary';
+            confirmApproveBtn.textContent = 'Sí, aprobar';
+        } else if (tipo === 'desaprobar') {
+            if (approveModalTitle) approveModalTitle.textContent = '¿Desaprobar publicación?';
+            approveModalText.textContent = `La publicación "${titulo}" (ID: ${post.id}) dejará de ser visible al público y volverá a estado pendiente.`;
+            confirmApproveBtn.className = 'btn-nav btn-nav-primary';
+            confirmApproveBtn.textContent = 'Sí, desaprobar';
+        } else {
+            if (approveModalTitle) approveModalTitle.textContent = '¿Eliminar publicación?';
+            approveModalText.textContent = `Se eliminará permanentemente "${titulo}" (ID: ${post.id}) junto con sus comentarios. Esta acción no se puede deshacer.`;
+            confirmApproveBtn.className = 'btn-nav btn-nav-logout';
+            confirmApproveBtn.textContent = 'Sí, eliminar';
         }
 
-        const fragmento = document.createDocumentFragment();
-        postsBlog.forEach((post) => {
-            const card = document.createElement('article');
-            card.className = 'ticket-card';
+        abrirModal(approveModalBackdrop, approveModal, triggerEl);
+    };
 
-            const header = document.createElement('div');
-            header.className = 'ticket-card-header';
+    const abrirModalEditorBlog = (post = null, botonOrigen = null) => {
+        if (!blogEditorModalBackdrop || !blogEditorModal) return;
+        postEnEdicionAdmin = post;
+        limpiarBanner(blogEditorFeedback);
+        marcarErrorCampo(adminBlogTitleInput, adminBlogTitleError, '');
+        if (adminBlogContentError) adminBlogContentError.textContent = '';
 
-            const wrap = document.createElement('div');
-            const meta = document.createElement('span');
-            meta.className = 'ticket-card-folio';
-            meta.textContent = `ID #${post.id} · Autor: ${post?.users?.first_name || 'Equipo Bike Store MX'}`;
+        if (post) {
+            if (blogEditorTitleEl) blogEditorTitleEl.textContent = `Editar publicación #${post.id}`;
+            saveBlogPostBtn.textContent = 'Guardar cambios';
+            adminBlogTitleInput.value = post.title || '';
+            adminBlogApprovedSelect.value = post.is_approved ? 'true' : 'false';
+            if (adminBlogEditor) adminBlogEditor.establecerHtml(post.content || '');
+        } else {
+            if (blogEditorTitleEl) blogEditorTitleEl.textContent = 'Nueva publicación de blog';
+            saveBlogPostBtn.textContent = 'Publicar artículo';
+            blogEditorForm.reset();
+            adminBlogApprovedSelect.value = 'true';
+            if (adminBlogEditor) adminBlogEditor.limpiar();
+        }
 
-            const title = document.createElement('h3');
-            title.className = 'ticket-card-subject';
-            title.textContent = post.title || 'Artículo';
+        abrirModal(blogEditorModalBackdrop, blogEditorModal, botonOrigen);
+    };
 
-            wrap.append(meta, title);
+    const crearTarjetaBlog = (post, aprobado) => {
+        const card = document.createElement('article');
+        card.className = 'ticket-card';
 
-            const badge = document.createElement('span');
-            badge.className = 'order-status-badge ticket-status-abierto';
-            badge.textContent = 'Aprobado';
+        const header = document.createElement('div');
+        header.className = 'ticket-card-header';
 
-            header.append(wrap, badge);
+        const wrap = document.createElement('div');
+        const meta = document.createElement('span');
+        meta.className = 'ticket-card-folio';
+        meta.textContent = `ID #${post.id} · Autor: ${obtenerNombreAutorBlog(post)}`;
 
-            const footer = document.createElement('div');
-            footer.className = 'ticket-card-footer';
+        const title = document.createElement('h3');
+        title.className = 'ticket-card-subject';
+        title.textContent = post.title || 'Artículo';
 
-            const fecha = document.createElement('time');
-            fecha.className = 'ticket-card-date';
-            fecha.textContent = formatearFecha(post.created_at);
+        wrap.append(meta, title);
 
+        const badge = document.createElement('span');
+        badge.className = `order-status-badge ${
+            aprobado ? 'ticket-status-abierto' : 'ticket-status-revision'
+        }`;
+        badge.textContent = aprobado ? 'Aprobado' : 'Pendiente';
+
+        header.append(wrap, badge);
+
+        const footer = document.createElement('div');
+        footer.className = 'ticket-card-footer';
+
+        const fecha = document.createElement('time');
+        fecha.className = 'ticket-card-date';
+        fecha.textContent = formatearFecha(post.created_at);
+
+        const previewBtn = document.createElement('button');
+        previewBtn.type = 'button';
+        previewBtn.className = 'panel-action-btn';
+        previewBtn.textContent = 'Vista previa';
+        previewBtn.addEventListener('click', () => abrirVistaPreviaBlog(post, aprobado, previewBtn));
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'panel-action-btn';
+        editBtn.textContent = 'Editar';
+        editBtn.addEventListener('click', () => abrirModalEditorBlog({ ...post, is_approved: aprobado }, editBtn));
+
+        footer.append(fecha, previewBtn, editBtn);
+
+        if (aprobado) {
             const link = document.createElement('a');
             link.className = 'panel-action-btn';
             link.href = Auth.resolverRutaVista(`blog.html?post=${encodeURIComponent(post.slug || post.id)}`);
             link.textContent = 'Ver en blog';
 
-            footer.append(fecha, link);
-            card.append(header, footer);
-            fragmento.appendChild(card);
+            const unapproveBtn = document.createElement('button');
+            unapproveBtn.type = 'button';
+            unapproveBtn.className = 'panel-action-btn';
+            unapproveBtn.textContent = 'Desaprobar';
+            unapproveBtn.addEventListener('click', () => abrirModalAccionBlog('desaprobar', post, unapproveBtn));
+
+            footer.append(link, unapproveBtn);
+        } else {
+            const approveBtn = document.createElement('button');
+            approveBtn.type = 'button';
+            approveBtn.className = 'btn-nav btn-nav-primary';
+            approveBtn.textContent = 'Aprobar';
+            approveBtn.addEventListener('click', () => abrirModalAccionBlog('aprobar', post, approveBtn));
+
+            footer.append(approveBtn);
+        }
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'btn-nav btn-nav-logout';
+        deleteBtn.textContent = 'Eliminar';
+        deleteBtn.addEventListener('click', () => abrirModalAccionBlog('eliminar', post, deleteBtn));
+
+        footer.append(deleteBtn);
+        card.append(header, footer);
+        return card;
+    };
+
+    const renderizarBlog = () => {
+        const termino = normalizarTexto(blogSearchInput ? blogSearchInput.value : '');
+        const estadoFiltro = normalizarTexto(blogStatusFilter ? blogStatusFilter.value : '');
+
+        const filtrados = postsBlog.filter((post) => {
+            const esAprobado = Boolean(post.is_approved);
+            if (estadoFiltro === 'pendiente' && esAprobado) return false;
+            if (estadoFiltro === 'aprobado' && !esAprobado) return false;
+
+            if (termino) {
+                const texto = normalizarTexto(
+                    `${post.id || ''} ${post.title || ''} ${post.slug || ''} ${obtenerNombreAutorBlog(post)} ${post?.users?.email || ''}`
+                );
+                if (!texto.includes(termino)) return false;
+            }
+            return true;
         });
 
-        blogListEl.replaceChildren(fragmento);
+        const pendientesFiltrados = filtrados.filter((p) => !Boolean(p.is_approved));
+        const aprobadosFiltrados = filtrados.filter((p) => Boolean(p.is_approved));
+
+        const totalPendientes = postsBlog.filter((p) => !Boolean(p.is_approved)).length;
+        const totalAprobadas = postsBlog.filter((p) => Boolean(p.is_approved)).length;
+
+        if (blogCountEl) {
+            blogCountEl.textContent = `Mostrando ${filtrados.length} de ${postsBlog.length} publicaciones (${totalPendientes} pendientes · ${totalAprobadas} aprobadas)`;
+        }
+
+        if (pendingBlogSection) {
+            pendingBlogSection.hidden = estadoFiltro === 'aprobado';
+        }
+        if (approvedBlogSection) {
+            approvedBlogSection.hidden = estadoFiltro === 'pendiente';
+        }
+
+        if (pendingBlogListEl) {
+            if (pendientesFiltrados.length === 0) {
+                const empty = document.createElement('p');
+                empty.className = 'review-empty';
+                empty.textContent = termino
+                    ? 'No hay publicaciones pendientes que coincidan con el filtro.'
+                    : 'No hay publicaciones pendientes de aprobación.';
+                pendingBlogListEl.replaceChildren(empty);
+            } else {
+                const fragPendientes = document.createDocumentFragment();
+                pendientesFiltrados.forEach((post) => {
+                    fragPendientes.appendChild(crearTarjetaBlog(post, false));
+                });
+                pendingBlogListEl.replaceChildren(fragPendientes);
+            }
+        }
+
+        if (blogListEl) {
+            if (aprobadosFiltrados.length === 0) {
+                const empty = document.createElement('p');
+                empty.className = 'review-empty';
+                empty.textContent = termino
+                    ? 'No hay publicaciones aprobadas que coincidan con el filtro.'
+                    : 'No hay publicaciones aprobadas todavía.';
+                blogListEl.replaceChildren(empty);
+            } else {
+                const fragAprobados = document.createDocumentFragment();
+                aprobadosFiltrados.forEach((post) => {
+                    fragAprobados.appendChild(crearTarjetaBlog(post, true));
+                });
+                blogListEl.replaceChildren(fragAprobados);
+            }
+        }
+    };
+
+    const abrirVistaPreviaBlog = (post, aprobado, triggerEl) => {
+        if (!blogPreviewModalBackdrop || !blogPreviewModal) return;
+        blogPreviewBadge.className = `order-status-badge ${
+            aprobado ? 'ticket-status-abierto' : 'ticket-status-revision'
+        }`;
+        blogPreviewBadge.textContent = aprobado ? 'Aprobado' : 'Pendiente';
+        blogPreviewTitle.textContent = post.title || 'Publicación';
+        const autor = obtenerNombreAutorBlog(post);
+        const fecha = post.created_at ? formatearFecha(post.created_at) : 'Reciente';
+        blogPreviewMeta.textContent = `ID #${post.id} · Autor: ${autor} · ${fecha}`;
+
+        const contenido = post.content || 'Esta publicación fue registrada sin vista previa de contenido.';
+        if (Editor && typeof Editor.renderizarContenidoSeguro === 'function') {
+            Editor.renderizarContenidoSeguro(blogPreviewContent, contenido);
+        } else {
+            blogPreviewContent.textContent = contenido;
+        }
+        abrirModal(blogPreviewModalBackdrop, blogPreviewModal, triggerEl);
     };
 
     const cargarBlog = async () => {
+        if (blogLoadingEl) blogLoadingEl.hidden = false;
+        limpiarBanner(blogFeedbackEl);
+
         try {
-            const res = await API.get('/blog', { conAuth: false });
+            const res = await API.get('/blog/manage');
             postsBlog = Array.isArray(res?.data) ? res.data : [];
+
+            const idsServidor = new Set(postsBlog.map((p) => String(p.id)));
+            const restantes = leerColaPendientesBlog().filter((p) => !idsServidor.has(String(p.id)));
+            guardarColaPendientesBlog(restantes);
         } catch {
-            postsBlog = [];
+            try {
+                const resPublico = await API.get('/blog', { conAuth: false });
+                const aprobados = (Array.isArray(resPublico?.data) ? resPublico.data : []).map((p) => ({
+                    ...p,
+                    is_approved: true
+                }));
+                const idsAprobados = new Set(aprobados.map((p) => String(p.id)));
+                const pendientesLocales = leerColaPendientesBlog()
+                    .filter((p) => !idsAprobados.has(String(p.id)))
+                    .map((p) => ({ ...p, is_approved: false }));
+                postsBlog = [...pendientesLocales, ...aprobados];
+            } catch (error) {
+                postsBlog = [];
+                if (blogCountEl) blogCountEl.textContent = 'Error al cargar publicaciones';
+                mostrarBanner(blogFeedbackEl, error.message || 'No se pudieron consultar las publicaciones.', 'error');
+            }
+        } finally {
+            if (blogLoadingEl) blogLoadingEl.hidden = true;
         }
+
         renderizarBlog();
         renderizarEstadisticas();
     };
@@ -842,6 +1224,107 @@ document.addEventListener('DOMContentLoaded', () => {
     userRoleFilter.addEventListener('change', renderizarUsuarios);
     refreshUsersBtn.addEventListener('click', cargarUsuarios);
 
+    if (openUserModalBtn) {
+        openUserModalBtn.addEventListener('click', () => abrirModalUsuario(null, openUserModalBtn));
+    }
+    if (userModalCloseBtn) {
+        userModalCloseBtn.addEventListener('click', () => cerrarModal(userModalBackdrop));
+    }
+    if (cancelUserBtn) {
+        cancelUserBtn.addEventListener('click', () => cerrarModal(userModalBackdrop));
+    }
+
+    if (userForm) {
+        userForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            limpiarBanner(userFormFeedback);
+
+            const first_name = userFirstNameInput.value.trim();
+            const last_name = userLastNameInput.value.trim();
+            const email = userEmailInput.value.trim().toLowerCase();
+            const role_id = Number(userRoleSelect.value);
+            const password = userPasswordInput.value;
+            const esEdicion = Boolean(usuarioEnEdicion);
+            const esPropioAdmin = esEdicion && String(usuarioEnEdicion.id) === String(usuarioActual?.id);
+
+            const okNombre = marcarErrorCampo(
+                userFirstNameInput,
+                userFirstNameError,
+                first_name ? '' : 'El nombre es obligatorio.'
+            );
+            const okApellido = marcarErrorCampo(
+                userLastNameInput,
+                userLastNameError,
+                last_name ? '' : 'El apellido es obligatorio.'
+            );
+            const okCorreo = marcarErrorCampo(
+                userEmailInput,
+                userEmailError,
+                email && email.includes('@') ? '' : 'Ingresa un correo válido.'
+            );
+            const passwordRequerida = !esEdicion || password.length > 0;
+            const okPass = marcarErrorCampo(
+                userPasswordInput,
+                userPasswordError,
+                !passwordRequerida || password.length >= 6
+                    ? ''
+                    : 'La contraseña debe tener al menos 6 caracteres.'
+            );
+
+            if (!okNombre || !okApellido || !okCorreo || !okPass) {
+                mostrarBanner(userFormFeedback, 'Revisa los datos del usuario antes de guardar.', 'error');
+                return;
+            }
+
+            const textoOriginal = saveUserBtn.textContent;
+            saveUserBtn.disabled = true;
+            saveUserBtn.textContent = 'Guardando...';
+
+            try {
+                let res;
+                if (esEdicion) {
+                    const payload = { first_name, last_name, email };
+                    if (!esPropioAdmin) payload.role_id = role_id;
+                    if (password) payload.password = password;
+                    res = await API.put(`/admin/users/${encodeURIComponent(usuarioEnEdicion.id)}`, payload);
+
+                    if (esPropioAdmin) {
+                        const tokenActual = Auth.obtenerToken();
+                        if (tokenActual) {
+                            const actualizadoLocal = {
+                                ...(Auth.obtenerUsuario() || {}),
+                                first_name,
+                                last_name,
+                                email
+                            };
+                            Auth.guardarSesion(tokenActual, actualizadoLocal);
+                            usuarioActual = actualizadoLocal;
+                        }
+                    }
+                } else {
+                    res = await API.post('/admin/users', {
+                        first_name,
+                        last_name,
+                        email,
+                        role_id,
+                        password
+                    });
+                }
+
+                cerrarModal(userModalBackdrop);
+                const msg = res?.message || (esEdicion ? 'Usuario actualizado.' : 'Usuario creado.');
+                mostrarBanner(usersFeedbackEl, msg, 'success');
+                notificar(msg, 'success');
+                await cargarUsuarios();
+            } catch (error) {
+                mostrarBanner(userFormFeedback, error.message || 'No se pudo guardar el usuario.', 'error');
+            } finally {
+                saveUserBtn.disabled = false;
+                saveUserBtn.textContent = textoOriginal;
+            }
+        });
+    }
+
     roleForm.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (!usuarioObjetivoRol) return;
@@ -869,18 +1352,7 @@ document.addEventListener('DOMContentLoaded', () => {
     cancelRoleBtn.addEventListener('click', () => cerrarModal(roleModalBackdrop));
 
     productSearchInput.addEventListener('input', renderizarProductos);
-    openProductModalBtn.addEventListener('click', () => {
-        productForm.reset();
-        limpiarBanner(productFormFeedback);
-        [
-            [prodSkuInput, prodSkuError],
-            [prodBrandInput, prodBrandError],
-            [prodNameInput, prodNameError],
-            [prodPriceInput, prodPriceError],
-            [prodStockInput, prodStockError]
-        ].forEach(([i, e]) => marcarErrorCampo(i, e, ''));
-        abrirModal(productModalBackdrop, productModal, openProductModalBtn);
-    });
+    openProductModalBtn.addEventListener('click', () => abrirModalProducto(null, openProductModalBtn));
 
     productModalCloseBtn.addEventListener('click', () => cerrarModal(productModalBackdrop));
     cancelProductBtn.addEventListener('click', () => cerrarModal(productModalBackdrop));
@@ -914,6 +1386,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        const esEdicion = Boolean(productoEnEdicion);
         const payload = {
             sku,
             brand,
@@ -921,77 +1394,218 @@ document.addEventListener('DOMContentLoaded', () => {
             price,
             stock
         };
-        if (prodCategorySelect.value) {
-            payload.category_id = Number(prodCategorySelect.value) || prodCategorySelect.value;
-        }
-        if (prodImageInput.value.trim()) {
+        if (esEdicion) {
+            payload.category_id = prodCategorySelect.value
+                ? (Number(prodCategorySelect.value) || prodCategorySelect.value)
+                : '';
             payload.image_url = prodImageInput.value.trim();
-        }
-        if (prodDescriptionInput.value.trim()) {
             payload.description = prodDescriptionInput.value.trim();
+        } else {
+            if (prodCategorySelect.value) {
+                payload.category_id = Number(prodCategorySelect.value) || prodCategorySelect.value;
+            }
+            if (prodImageInput.value.trim()) {
+                payload.image_url = prodImageInput.value.trim();
+            }
+            if (prodDescriptionInput.value.trim()) {
+                payload.description = prodDescriptionInput.value.trim();
+            }
         }
 
+        const textoOriginal = saveProductBtn.textContent;
         saveProductBtn.disabled = true;
         saveProductBtn.textContent = 'Guardando...';
 
         try {
-            const res = await API.post('/products', payload);
+            const res = esEdicion
+                ? await API.put(`/products/${encodeURIComponent(productoEnEdicion.id)}`, payload)
+                : await API.post('/products', payload);
             cerrarModal(productModalBackdrop);
-            notificar(res?.message || 'Producto añadido al catálogo.', 'success');
+            const msg = res?.message || (esEdicion ? 'Producto actualizado.' : 'Producto añadido al catálogo.');
+            mostrarBanner(productsFeedbackEl, msg, 'success');
+            notificar(msg, 'success');
             await cargarProductos();
         } catch (error) {
             mostrarBanner(productFormFeedback, error.message || 'No se pudo guardar el producto.', 'error');
         } finally {
             saveProductBtn.disabled = false;
-            saveProductBtn.textContent = 'Guardar producto';
+            saveProductBtn.textContent = textoOriginal;
         }
     });
 
-    // Aprobación de publicaciones
-    postIdInput.addEventListener('input', () => {
-        marcarErrorCampo(postIdInput, postIdError, '');
-        limpiarBanner(blogFeedbackEl);
+    // Filtro y moderación de publicaciones en tiempo real
+    if (blogSearchInput) {
+        blogSearchInput.addEventListener('input', renderizarBlog);
+    }
+
+    if (blogStatusFilter) {
+        blogStatusFilter.addEventListener('change', renderizarBlog);
+    }
+
+    if (clearBlogFilterBtn) {
+        clearBlogFilterBtn.addEventListener('click', () => {
+            if (blogSearchInput) blogSearchInput.value = '';
+            if (blogStatusFilter) blogStatusFilter.value = '';
+            limpiarBanner(blogFeedbackEl);
+            renderizarBlog();
+            if (blogSearchInput) blogSearchInput.focus();
+        });
+    }
+
+    if (refreshBlogBtn) {
+        refreshBlogBtn.addEventListener('click', cargarBlog);
+    }
+
+    if (openBlogEditorBtn) {
+        openBlogEditorBtn.addEventListener('click', () => abrirModalEditorBlog(null, openBlogEditorBtn));
+    }
+    if (blogEditorCloseBtn) {
+        blogEditorCloseBtn.addEventListener('click', () => cerrarModal(blogEditorModalBackdrop));
+    }
+    if (cancelBlogEditorBtn) {
+        cancelBlogEditorBtn.addEventListener('click', () => cerrarModal(blogEditorModalBackdrop));
+    }
+
+    if (adminBlogTitleInput) {
+        adminBlogTitleInput.addEventListener('input', () => {
+            marcarErrorCampo(adminBlogTitleInput, adminBlogTitleError, '');
+            limpiarBanner(blogEditorFeedback);
+        });
+    }
+
+    if (blogEditorForm) {
+        blogEditorForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            limpiarBanner(blogEditorFeedback);
+
+            const title = adminBlogTitleInput.value.trim();
+            const is_approved = adminBlogApprovedSelect.value === 'true';
+            const textoPlano = adminBlogEditor ? adminBlogEditor.obtenerTexto() : '';
+            const content = adminBlogEditor ? adminBlogEditor.obtenerHtml() : '';
+
+            const okTitle = marcarErrorCampo(
+                adminBlogTitleInput,
+                adminBlogTitleError,
+                title.length >= 5 ? '' : 'El título debe tener al menos 5 caracteres.'
+            );
+            const okContent = textoPlano.length >= 20;
+            if (adminBlogContentError) {
+                adminBlogContentError.textContent = okContent
+                    ? ''
+                    : 'El contenido debe tener al menos 20 caracteres.';
+            }
+
+            if (!okTitle || !okContent) {
+                mostrarBanner(blogEditorFeedback, 'Revisa el título y contenido de la publicación.', 'error');
+                return;
+            }
+
+            const esEdicion = Boolean(postEnEdicionAdmin);
+            const textoOriginal = saveBlogPostBtn.textContent;
+            saveBlogPostBtn.disabled = true;
+            saveBlogPostBtn.textContent = 'Guardando...';
+
+            try {
+                const res = esEdicion
+                    ? await API.put(`/blog/${encodeURIComponent(postEnEdicionAdmin.id)}`, {
+                        title,
+                        content,
+                        is_approved
+                    })
+                    : await API.post('/blog', { title, content, is_approved });
+
+                cerrarModal(blogEditorModalBackdrop);
+                const msg = res?.message || (esEdicion ? 'Publicación actualizada.' : 'Publicación creada.');
+                mostrarBanner(blogFeedbackEl, msg, 'success');
+                notificar(msg, 'success');
+                await cargarBlog();
+            } catch (error) {
+                mostrarBanner(blogEditorFeedback, error.message || 'No se pudo guardar la publicación.', 'error');
+            } finally {
+                saveBlogPostBtn.disabled = false;
+                saveBlogPostBtn.textContent = textoOriginal;
+            }
+        });
+    }
+
+    if (cancelDeleteBtn) {
+        cancelDeleteBtn.addEventListener('click', () => {
+            accionEliminarPendiente = null;
+            cerrarModal(deleteModalBackdrop);
+        });
+    }
+
+    if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener('click', async () => {
+            const fn = accionEliminarPendiente;
+            if (typeof fn !== 'function') {
+                cerrarModal(deleteModalBackdrop);
+                return;
+            }
+            const textoOriginal = confirmDeleteBtn.textContent;
+            confirmDeleteBtn.disabled = true;
+            confirmDeleteBtn.textContent = 'Eliminando...';
+
+            try {
+                await fn();
+                accionEliminarPendiente = null;
+                cerrarModal(deleteModalBackdrop);
+            } catch (error) {
+                accionEliminarPendiente = null;
+                cerrarModal(deleteModalBackdrop);
+                notificar(error?.message || 'No se pudo completar la eliminación.', 'error');
+            } finally {
+                confirmDeleteBtn.disabled = false;
+                confirmDeleteBtn.textContent = textoOriginal;
+            }
+        });
+    }
+
+    cancelApproveBtn.addEventListener('click', () => {
+        accionBlogPendiente = null;
+        cerrarModal(approveModalBackdrop);
     });
-
-    approvePostForm.addEventListener('submit', (event) => {
-        event.preventDefault();
-        limpiarBanner(blogFeedbackEl);
-
-        const id = postIdInput.value.trim();
-        if (!marcarErrorCampo(postIdInput, postIdError, id ? '' : 'Ingresa el ID de la publicación.')) {
-            return;
-        }
-
-        postIdPendienteAprobar = id;
-        approveModalText.textContent = `Se autorizará la publicación #${id} para que sea visible al público en el blog.`;
-        abrirModal(approveModalBackdrop, approveModal);
-    });
-
-    cancelApproveBtn.addEventListener('click', () => cerrarModal(approveModalBackdrop));
 
     confirmApproveBtn.addEventListener('click', async () => {
-        if (!postIdPendienteAprobar) return;
+        if (!accionBlogPendiente) return;
+        const { tipo, post } = accionBlogPendiente;
+        const textoOriginal = confirmApproveBtn.textContent;
         confirmApproveBtn.disabled = true;
-        confirmApproveBtn.textContent = 'Aprobando...';
+        confirmApproveBtn.textContent = tipo === 'eliminar' ? 'Eliminando...' : 'Guardando...';
 
         try {
-            const res = await API.patch(`/blog/${encodeURIComponent(postIdPendienteAprobar)}/approve`);
-            const restantes = leerColaPendientesBlog().filter(
-                (p) => String(p.id) !== String(postIdPendienteAprobar)
-            );
+            let res;
+            if (tipo === 'aprobar') {
+                res = await API.patch(`/blog/${encodeURIComponent(post.id)}/status`, { is_approved: true });
+            } else if (tipo === 'desaprobar') {
+                res = await API.patch(`/blog/${encodeURIComponent(post.id)}/status`, { is_approved: false });
+            } else {
+                res = await API.delete(`/blog/${encodeURIComponent(post.id)}`);
+            }
+
+            const restantes = leerColaPendientesBlog().filter((p) => String(p.id) !== String(post.id));
             guardarColaPendientesBlog(restantes);
+            accionBlogPendiente = null;
             cerrarModal(approveModalBackdrop);
-            approvePostForm.reset();
-            mostrarBanner(blogFeedbackEl, res?.message || 'Publicación aprobada y visible.', 'success');
-            notificar('Publicación aprobada correctamente.', 'success');
+
+            const mensajeExito = res?.message || (
+                tipo === 'aprobar'
+                    ? 'Publicación aprobada y visible.'
+                    : tipo === 'desaprobar'
+                        ? 'Publicación marcada como pendiente.'
+                        : 'Publicación eliminada.'
+            );
+            mostrarBanner(blogFeedbackEl, mensajeExito, 'success');
+            notificar(mensajeExito, 'success');
             await cargarBlog();
         } catch (error) {
+            accionBlogPendiente = null;
             cerrarModal(approveModalBackdrop);
-            mostrarBanner(blogFeedbackEl, error.message || 'No se pudo aprobar la publicación.', 'error');
-            notificar(error.message || 'Error al aprobar publicación.', 'error');
+            mostrarBanner(blogFeedbackEl, error.message || 'No se pudo completar la acción.', 'error');
+            notificar(error.message || 'Error en la moderación del blog.', 'error');
         } finally {
             confirmApproveBtn.disabled = false;
-            confirmApproveBtn.textContent = 'Sí, aprobar';
+            confirmApproveBtn.textContent = textoOriginal;
         }
     });
 
@@ -1044,20 +1658,12 @@ document.addEventListener('DOMContentLoaded', () => {
         limpiarBanner(orderFeedbackEl);
     });
 
-    orderForm.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        limpiarBanner(orderFeedbackEl);
+    let pedidoPendienteConfirmar = null;
 
-        const orderId = orderIdInput.value.trim();
-        const status = orderStatusSelect.value;
-        const trackingCode = orderTrackingInput.value.trim();
-
-        const okId = marcarErrorCampo(orderIdInput, orderIdError, orderId ? '' : 'Ingresa el ID del pedido.');
-        const okStatus = marcarErrorCampo(orderStatusSelect, orderStatusError, status ? '' : 'Selecciona un estado.');
-        if (!okId || !okStatus) return;
-
+    const ejecutarActualizacionPedido = async ({ orderId, status, trackingCode }) => {
         updateOrderBtn.disabled = true;
         updateOrderBtn.textContent = 'Actualizando...';
+        if (confirmOrderStatusBtn) confirmOrderStatusBtn.disabled = true;
 
         try {
             const payload = trackingCode ? { status, trackingCode } : { status };
@@ -1071,11 +1677,67 @@ document.addEventListener('DOMContentLoaded', () => {
         } finally {
             updateOrderBtn.disabled = false;
             updateOrderBtn.textContent = 'Actualizar estado de pedido';
+            if (confirmOrderStatusBtn) confirmOrderStatusBtn.disabled = false;
+            pedidoPendienteConfirmar = null;
         }
+    };
+
+    orderForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        limpiarBanner(orderFeedbackEl);
+
+        const orderId = orderIdInput.value.trim();
+        const status = orderStatusSelect.value;
+        const trackingCode = orderTrackingInput.value.trim();
+
+        const okId = marcarErrorCampo(orderIdInput, orderIdError, orderId ? '' : 'Ingresa el ID del pedido.');
+        const okStatus = marcarErrorCampo(orderStatusSelect, orderStatusError, status ? '' : 'Selecciona un estado.');
+        if (!okId || !okStatus) return;
+
+        if (status === 'cancelado' || status === 'entregado') {
+            pedidoPendienteConfirmar = { orderId, status, trackingCode };
+            if (orderConfirmText) {
+                orderConfirmText.textContent = `Vas a marcar el pedido #${orderId} como "${status.toUpperCase()}". Esta acción impacta al cliente.`;
+            }
+            abrirModal(orderConfirmModalBackdrop, orderConfirmModal, updateOrderBtn);
+            return;
+        }
+
+        await ejecutarActualizacionPedido({ orderId, status, trackingCode });
     });
 
+    if (blogPreviewCloseBtn) {
+        blogPreviewCloseBtn.addEventListener('click', () => cerrarModal(blogPreviewModalBackdrop));
+    }
+
+    if (cancelOrderConfirmBtn) {
+        cancelOrderConfirmBtn.addEventListener('click', () => {
+            pedidoPendienteConfirmar = null;
+            cerrarModal(orderConfirmModalBackdrop);
+        });
+    }
+
+    if (confirmOrderStatusBtn) {
+        confirmOrderStatusBtn.addEventListener('click', async () => {
+            if (!pedidoPendienteConfirmar) return;
+            const datos = pedidoPendienteConfirmar;
+            cerrarModal(orderConfirmModalBackdrop);
+            await ejecutarActualizacionPedido(datos);
+        });
+    }
+
     // Cierre unificado de modales con clic en fondo o tecla Escape
-    const modales = [roleModalBackdrop, productModalBackdrop, approveModalBackdrop, ticketModalBackdrop];
+    const modales = [
+        roleModalBackdrop,
+        userModalBackdrop,
+        productModalBackdrop,
+        approveModalBackdrop,
+        blogEditorModalBackdrop,
+        deleteModalBackdrop,
+        ticketModalBackdrop,
+        blogPreviewModalBackdrop,
+        orderConfirmModalBackdrop
+    ].filter(Boolean);
     modales.forEach((backdrop) => {
         backdrop.addEventListener('click', (event) => {
             if (event.target === backdrop) cerrarModal(backdrop);

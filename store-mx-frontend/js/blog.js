@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const Auth = window.StoreMX?.Auth;
     const API = window.StoreMX?.API;
     const UI = window.StoreMX?.UI;
+    const Editor = window.StoreMX?.Editor;
 
     const filtersForm = document.getElementById('blog-filters');
     const searchInput = document.getElementById('blog-search');
@@ -20,8 +21,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const sellerForm = document.getElementById('blog-seller-form');
     const sellerFeedback = document.getElementById('blog-seller-feedback');
     const postTitleInput = document.getElementById('post-title');
-    const postContentInput = document.getElementById('post-content');
+    const blogEditorHost = document.getElementById('blog-editor-host');
+    const blogDocInput = document.getElementById('blog-doc-input');
+    const blogImportDocBtn = document.getElementById('btn-blog-import-doc');
     const submitPostBtn = document.getElementById('btn-submit-post');
+
+    const blogEditor = Editor
+        ? Editor.crearEditor({
+            hostEl: blogEditorHost,
+            fileInputEl: blogDocInput,
+            importBtnEl: blogImportDocBtn,
+            onImportar: (res) => {
+                if (res.ok) {
+                    mostrarBanner(sellerFeedback, `Documento "${res.nombre}" importado al editor.`, 'info');
+                    notificar('Documento importado correctamente.', 'success');
+                } else {
+                    mostrarBanner(sellerFeedback, res.error, 'error');
+                }
+            }
+        })
+        : null;
 
     const countEl = document.getElementById('blog-count');
     const feedbackEl = document.getElementById('blog-feedback');
@@ -47,12 +66,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const commentInputEl = document.getElementById('blog-comment-input');
     const submitCommentBtn = document.getElementById('btn-submit-comment');
 
+    const confirmModalBackdrop = document.getElementById('blog-confirm-modal-backdrop');
+    const confirmModal = document.getElementById('blog-confirm-modal');
+    const confirmTitleEl = document.getElementById('blog-confirm-title');
+    const confirmTextEl = document.getElementById('blog-confirm-text');
+    const confirmCancelBtn = document.getElementById('btn-blog-confirm-cancel');
+    const confirmOkBtn = document.getElementById('btn-blog-confirm-ok');
+
     if (!gridEl || !API || !Auth) return;
 
     let articulos = [];
     let articuloActivo = null;
     let comentariosActivos = [];
+    let comentarioEnEdicionId = null;
+    let accionConfirmacionPendiente = null;
     let ultimoElementoEnfocado = null;
+    let ultimoFocoConfirmacion = null;
 
     const normalizarTexto = (texto) => String(texto || '')
         .normalize('NFD')
@@ -93,8 +122,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
+    const extraerTexto = (contenido) => {
+        if (Editor && typeof Editor.extraerTextoPlano === 'function') {
+            return Editor.extraerTextoPlano(contenido);
+        }
+        return String(contenido || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    };
+
     const calcularTiempoLectura = (contenido) => {
-        const palabras = String(contenido || '').trim().split(/\s+/).filter(Boolean).length;
+        const palabras = extraerTexto(contenido).split(/\s+/).filter(Boolean).length;
         const minutos = Math.max(1, Math.ceil(palabras / 180));
         return `${minutos} min lectura`;
     };
@@ -120,7 +156,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const crearResumen = (contenido, limite = 155) => {
-        const textoLimpio = String(contenido || '').replace(/\s+/g, ' ').trim();
+        const textoLimpio = extraerTexto(contenido);
         if (textoLimpio.length <= limite) return textoLimpio;
         return `${textoLimpio.slice(0, limite).trimEnd()}...`;
     };
@@ -150,6 +186,31 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    const abrirConfirmacion = (titulo, mensaje, textoBoton, onConfirmar, triggerEl = null) => {
+        if (!confirmModalBackdrop || !confirmModal) return;
+        ultimoFocoConfirmacion = triggerEl || document.activeElement;
+        confirmTitleEl.textContent = titulo;
+        confirmTextEl.textContent = mensaje;
+        confirmOkBtn.textContent = textoBoton || 'Confirmar';
+        accionConfirmacionPendiente = onConfirmar;
+        confirmModalBackdrop.hidden = false;
+        document.body.classList.add('modal-open');
+        confirmModal.focus();
+    };
+
+    const cerrarConfirmacion = () => {
+        if (!confirmModalBackdrop || confirmModalBackdrop.hidden) return;
+        confirmModalBackdrop.hidden = true;
+        accionConfirmacionPendiente = null;
+        if (modalBackdrop.hidden) {
+            document.body.classList.remove('modal-open');
+        }
+        if (ultimoFocoConfirmacion && typeof ultimoFocoConfirmacion.focus === 'function') {
+            ultimoFocoConfirmacion.focus();
+        }
+        ultimoFocoConfirmacion = null;
+    };
+
     const actualizarEstadoComentarios = () => {
         limpiarBanner(commentFeedbackEl);
 
@@ -157,7 +218,7 @@ document.addEventListener('DOMContentLoaded', () => {
             commentFormEl.hidden = true;
             commentAuthNoticeEl.hidden = false;
             commentAuthNoticeEl.replaceChildren(
-                document.createTextNode('Para comentar en este artículo debes iniciar sesión con una cuenta de cliente. ')
+                document.createTextNode('Para comentar en este artículo debes iniciar sesión. ')
             );
             const link = document.createElement('a');
             link.className = 'home-inline-link';
@@ -168,10 +229,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const rol = Auth.obtenerRolUsuario();
-        if (rol.id !== 2) {
+        if (![2, 3, 4].includes(rol.id)) {
             commentFormEl.hidden = true;
             commentAuthNoticeEl.hidden = false;
-            commentAuthNoticeEl.textContent = 'Solo las cuentas con rol de cliente pueden publicar comentarios en el blog.';
+            commentAuthNoticeEl.textContent = 'Tu rol técnico actual es de solo lectura en los comentarios del blog.';
             return;
         }
 
@@ -187,6 +248,11 @@ document.addEventListener('DOMContentLoaded', () => {
             commentsListEl.replaceChildren(empty);
             return;
         }
+
+        const autenticado = Auth.estaAutenticado();
+        const usuarioActual = autenticado ? Auth.obtenerUsuario() : null;
+        const rolId = autenticado ? Auth.obtenerRolUsuario().id : 1;
+        const esAdmin = rolId === 4;
 
         const fragmento = document.createDocumentFragment();
         comentariosActivos.forEach((comentario) => {
@@ -205,12 +271,150 @@ document.addEventListener('DOMContentLoaded', () => {
             fecha.textContent = formatearFecha(comentario.created_at);
 
             header.append(autor, fecha);
+            item.appendChild(header);
 
-            const texto = document.createElement('p');
-            texto.className = 'review-comment';
-            texto.textContent = comentario.content || '';
+            const esAutor = autenticado &&
+                usuarioActual?.id !== undefined &&
+                comentario.user_id !== undefined &&
+                String(comentario.user_id) === String(usuarioActual.id);
+            const puedeEditar = Boolean(comentario.id) && (esAutor || esAdmin);
+            const puedeEliminar = Boolean(comentario.id) && (esAutor || esAdmin);
 
-            item.append(header, texto);
+            if (puedeEditar && comentarioEnEdicionId && String(comentarioEnEdicionId) === String(comentario.id)) {
+                const editForm = document.createElement('form');
+                editForm.className = 'comment-edit-form';
+                editForm.noValidate = true;
+
+                const textarea = document.createElement('textarea');
+                textarea.className = 'form-control';
+                textarea.rows = 3;
+                textarea.minLength = 3;
+                textarea.maxLength = 500;
+                textarea.required = true;
+                textarea.value = comentario.content || '';
+                textarea.setAttribute('aria-label', 'Editar comentario');
+
+                const errorEl = document.createElement('small');
+                errorEl.className = 'field-error';
+
+                const actions = document.createElement('div');
+                actions.className = 'comment-actions';
+
+                const saveBtn = document.createElement('button');
+                saveBtn.type = 'submit';
+                saveBtn.className = 'btn-nav btn-nav-primary';
+                saveBtn.textContent = 'Guardar';
+
+                const cancelBtn = document.createElement('button');
+                cancelBtn.type = 'button';
+                cancelBtn.className = 'btn-nav';
+                cancelBtn.textContent = 'Cancelar';
+                cancelBtn.addEventListener('click', () => {
+                    comentarioEnEdicionId = null;
+                    renderizarComentarios();
+                });
+
+                actions.append(saveBtn, cancelBtn);
+                editForm.append(textarea, errorEl, actions);
+
+                editForm.addEventListener('submit', async (event) => {
+                    event.preventDefault();
+                    if (!articuloActivo) return;
+                    const nuevoTexto = textarea.value.trim();
+                    if (nuevoTexto.length < 3) {
+                        textarea.classList.add('is-invalid');
+                        errorEl.textContent = 'El comentario debe tener al menos 3 caracteres.';
+                        textarea.focus();
+                        return;
+                    }
+
+                    textarea.classList.remove('is-invalid');
+                    errorEl.textContent = '';
+                    saveBtn.disabled = true;
+                    saveBtn.textContent = 'Guardando...';
+
+                    try {
+                        const res = await API.put(
+                            `/blog/${encodeURIComponent(articuloActivo.id)}/comments/${encodeURIComponent(comentario.id)}`,
+                            { content: nuevoTexto }
+                        );
+                        const actualizado = res?.data;
+                        comentariosActivos = comentariosActivos.map((c) => {
+                            if (String(c.id) !== String(comentario.id)) return c;
+                            return {
+                                ...c,
+                                ...(actualizado || {}),
+                                content: actualizado?.content || nuevoTexto
+                            };
+                        });
+                        comentarioEnEdicionId = null;
+                        renderizarComentarios();
+                        notificar('Comentario actualizado.', 'success');
+                    } catch (error) {
+                        errorEl.textContent = error.message || 'No se pudo actualizar el comentario.';
+                        notificar(error.message || 'Error al actualizar comentario.', 'error');
+                        saveBtn.disabled = false;
+                        saveBtn.textContent = 'Guardar';
+                    }
+                });
+
+                item.appendChild(editForm);
+            } else {
+                const texto = document.createElement('p');
+                texto.className = 'review-comment';
+                texto.textContent = comentario.content || '';
+                item.appendChild(texto);
+
+                if (puedeEditar || puedeEliminar) {
+                    const actions = document.createElement('div');
+                    actions.className = 'comment-actions';
+
+                    if (puedeEditar) {
+                        const editBtn = document.createElement('button');
+                        editBtn.type = 'button';
+                        editBtn.className = 'panel-action-btn';
+                        editBtn.textContent = 'Editar';
+                        editBtn.addEventListener('click', () => {
+                            comentarioEnEdicionId = String(comentario.id);
+                            renderizarComentarios();
+                        });
+                        actions.appendChild(editBtn);
+                    }
+
+                    if (puedeEliminar) {
+                        const delBtn = document.createElement('button');
+                        delBtn.type = 'button';
+                        delBtn.className = 'btn-nav btn-nav-logout';
+                        delBtn.textContent = 'Eliminar';
+                        delBtn.addEventListener('click', () => {
+                            abrirConfirmacion(
+                                '¿Eliminar comentario?',
+                                'Este comentario se eliminará permanentemente de la publicación.',
+                                'Sí, eliminar',
+                                async () => {
+                                    if (!articuloActivo) return;
+                                    await API.delete(
+                                        `/blog/${encodeURIComponent(articuloActivo.id)}/comments/${encodeURIComponent(comentario.id)}`
+                                    );
+                                    comentariosActivos = comentariosActivos.filter(
+                                        (c) => String(c.id) !== String(comentario.id)
+                                    );
+                                    if (String(comentarioEnEdicionId) === String(comentario.id)) {
+                                        comentarioEnEdicionId = null;
+                                    }
+                                    renderizarComentarios();
+                                    notificar('Comentario eliminado.', 'success');
+                                },
+                                delBtn
+                            );
+                        });
+                        actions.appendChild(delBtn);
+                    }
+
+                    item.appendChild(actions);
+                }
+            }
+
             fragmento.appendChild(item);
         });
 
@@ -279,24 +483,13 @@ document.addEventListener('DOMContentLoaded', () => {
             modalMediaEl.replaceChildren();
         }
 
-        const parrafos = String(post.content || '')
-            .split(/\n+/)
-            .map((linea) => linea.trim())
-            .filter(Boolean);
-
-        const fragContenido = document.createDocumentFragment();
-        if (parrafos.length === 0) {
-            const p = document.createElement('p');
-            p.textContent = 'Sin contenido disponible.';
-            fragContenido.appendChild(p);
+        if (Editor && typeof Editor.renderizarContenidoSeguro === 'function') {
+            Editor.renderizarContenidoSeguro(modalContentEl, post.content);
         } else {
-            parrafos.forEach((textoParrafo) => {
-                const p = document.createElement('p');
-                p.textContent = textoParrafo;
-                fragContenido.appendChild(p);
-            });
+            const p = document.createElement('p');
+            p.textContent = extraerTexto(post.content) || 'Sin contenido disponible.';
+            modalContentEl.replaceChildren(p);
         }
-        modalContentEl.replaceChildren(fragContenido);
 
         commentFormEl.reset();
         actualizarEstadoComentarios();
@@ -313,6 +506,7 @@ document.addEventListener('DOMContentLoaded', () => {
         modalBackdrop.hidden = true;
         document.body.classList.remove('modal-open');
         articuloActivo = null;
+        comentarioEnEdicionId = null;
 
         if (ultimoElementoEnfocado && typeof ultimoElementoEnfocado.focus === 'function') {
             ultimoElementoEnfocado.focus();
@@ -515,19 +709,59 @@ document.addEventListener('DOMContentLoaded', () => {
             cerrarModal();
         }
     });
+
+    if (confirmCancelBtn) {
+        confirmCancelBtn.addEventListener('click', cerrarConfirmacion);
+    }
+    if (confirmModalBackdrop) {
+        confirmModalBackdrop.addEventListener('click', (event) => {
+            if (event.target === confirmModalBackdrop) {
+                cerrarConfirmacion();
+            }
+        });
+    }
+    if (confirmOkBtn) {
+        confirmOkBtn.addEventListener('click', async () => {
+            const fn = accionConfirmacionPendiente;
+            if (typeof fn !== 'function') {
+                cerrarConfirmacion();
+                return;
+            }
+            const textoPrevio = confirmOkBtn.textContent;
+            confirmOkBtn.disabled = true;
+            confirmOkBtn.textContent = 'Procesando...';
+            try {
+                await fn();
+                cerrarConfirmacion();
+            } catch (error) {
+                cerrarConfirmacion();
+                mostrarBanner(commentFeedbackEl, error.message || 'No se pudo completar la acción.', 'error');
+                notificar(error.message || 'Error al procesar la acción.', 'error');
+            } finally {
+                confirmOkBtn.disabled = false;
+                confirmOkBtn.textContent = textoPrevio;
+            }
+        });
+    }
+
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !modalBackdrop.hidden) {
+        if (event.key !== 'Escape') return;
+        if (confirmModalBackdrop && !confirmModalBackdrop.hidden) {
+            cerrarConfirmacion();
+            return;
+        }
+        if (!modalBackdrop.hidden) {
             cerrarModal();
         }
     });
 
-    // Publicar comentario (solo cliente autenticado)
+    // Publicar comentario (cliente, vendedor o administrador autenticado)
     commentFormEl.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (!articuloActivo) return;
         limpiarBanner(commentFeedbackEl);
 
-        if (!Auth.estaAutenticado() || Auth.obtenerRolUsuario().id !== 2) {
+        if (!Auth.estaAutenticado() || ![2, 3, 4].includes(Auth.obtenerRolUsuario().id)) {
             actualizarEstadoComentarios();
             return;
         }
@@ -547,10 +781,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 content
             });
             const usuario = Auth.obtenerUsuario();
+            const creado = res?.data || {};
             const nuevoComentario = {
-                content,
-                created_at: res?.data?.created_at || new Date().toISOString(),
-                users: { first_name: usuario?.first_name || 'Cliente' }
+                id: creado.id,
+                post_id: creado.post_id || articuloActivo.id,
+                user_id: creado.user_id || usuario?.id,
+                content: creado.content || content,
+                created_at: creado.created_at || new Date().toISOString(),
+                users: creado.users || { first_name: usuario?.first_name || 'Cliente' }
             };
             comentariosActivos.unshift(nuevoComentario);
             renderizarComentarios();
@@ -586,7 +824,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const title = postTitleInput.value.trim();
-        const content = postContentInput.value.trim();
+        const textoPlano = blogEditor ? blogEditor.obtenerTexto() : '';
+        const content = blogEditor ? blogEditor.obtenerHtml() : '';
 
         if (title.length < 5) {
             mostrarBanner(sellerFeedback, 'El título debe tener al menos 5 caracteres.', 'error');
@@ -594,9 +833,8 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        if (content.length < 20) {
+        if (textoPlano.length < 20) {
             mostrarBanner(sellerFeedback, 'El contenido debe tener al menos 20 caracteres.', 'error');
-            postContentInput.focus();
             return;
         }
 
@@ -625,6 +863,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
             sellerForm.reset();
+            if (blogEditor) blogEditor.limpiar();
             const idTexto = creado?.id ? ` ID de blog: ${creado.id}.` : '';
             mostrarBanner(
                 sellerFeedback,
@@ -644,6 +883,7 @@ document.addEventListener('DOMContentLoaded', () => {
         actualizarPanelVendedor();
         if (!modalBackdrop.hidden) {
             actualizarEstadoComentarios();
+            renderizarComentarios();
         }
     });
 

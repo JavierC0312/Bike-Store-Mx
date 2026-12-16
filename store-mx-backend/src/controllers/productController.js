@@ -3,31 +3,80 @@ const productService = require('../services/productService');
 
 const getProducts = async (req, res) => {
     try {
-        // req.query contiene los filtros de la URL (ej. ?brand=trek&min_price=5000)
         const products = await productService.fetchCatalog(req.query);
-        
+
         res.status(200).json({
             status: 'success',
             results: products.length,
             data: products
         });
     } catch (error) {
-        res.status(400).json({ status: 'error', message: error.message });
+        res.status(error.statusCode || 400).json({ status: 'error', message: error.message });
+    }
+};
+
+const getProductById = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const product = await productService.fetchProductById(id);
+
+        res.status(200).json({
+            status: 'success',
+            data: product
+        });
+    } catch (error) {
+        res.status(error.statusCode || 400).json({ status: 'error', message: error.message });
     }
 };
 
 const createNewProduct = async (req, res) => {
     try {
         const newProduct = await productService.addProduct(req.body);
-        
+
         res.status(201).json({
             status: 'success',
             message: 'Producto añadido exitosamente al catálogo.',
             data: newProduct
         });
     } catch (error) {
-        res.status(400).json({ status: 'error', message: error.message });
+        res.status(error.statusCode || 400).json({ status: 'error', message: error.message });
     }
 };
 
-module.exports = { getProducts, createNewProduct };
+const updateProduct = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const updatedProduct = await productService.editProduct(id, req.body);
+
+        res.status(200).json({
+            status: 'success',
+            message: 'Producto actualizado correctamente.',
+            data: updatedProduct
+        });
+    } catch (error) {
+        res.status(error.statusCode || 400).json({ status: 'error', message: error.message });
+    }
+};
+
+const deleteProduct = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const deletedProduct = await productService.removeProduct(id);
+
+        res.status(200).json({
+            status: 'success',
+            message: 'Producto eliminado del catálogo activo.',
+            data: deletedProduct
+        });
+    } catch (error) {
+        res.status(error.statusCode || 400).json({ status: 'error', message: error.message });
+    }
+};
+
+module.exports = {
+    getProducts,
+    getProductById,
+    createNewProduct,
+    updateProduct,
+    deleteProduct
+};

@@ -35,6 +35,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const logSearchInput = document.getElementById('log-search');
     const logActionFilter = document.getElementById('log-action-filter');
     const refreshLogsBtn = document.getElementById('btn-refresh-logs');
+    const clearLogFiltersBtn = document.getElementById('btn-clear-log-filters');
+    const exportDiagnosticsBtn = document.getElementById('btn-export-diagnostics');
     const logsCountEl = document.getElementById('logs-count');
     const logsFeedbackEl = document.getElementById('logs-feedback');
     const logsLoadingEl = document.getElementById('logs-loading');
@@ -43,6 +45,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const logsTableBody = document.getElementById('logs-table-body');
 
     let logs = [];
+    let modulosRecientes = [];
+    let saludReciente = null;
     let refrescoEnCurso = false;
 
     const normalizarTexto = (texto) => String(texto || '')
@@ -309,6 +313,8 @@ document.addEventListener('DOMContentLoaded', () => {
             ]);
 
             const modulosResultados = [resApiHealth, resAdminHealth, resLogs, resProducts, resBlog];
+            modulosRecientes = modulosResultados;
+            saludReciente = resAdminHealth.ok ? resAdminHealth.data?.data : null;
             renderizarSalud(resAdminHealth);
             renderizarModulos(modulosResultados);
 
@@ -355,6 +361,43 @@ document.addEventListener('DOMContentLoaded', () => {
 
     logSearchInput.addEventListener('input', renderizarLogs);
     logActionFilter.addEventListener('change', renderizarLogs);
+
+    if (clearLogFiltersBtn) {
+        clearLogFiltersBtn.addEventListener('click', () => {
+            logSearchInput.value = '';
+            logActionFilter.value = '';
+            renderizarLogs();
+            notificar('Filtros de logs restablecidos.', 'info');
+        });
+    }
+
+    if (exportDiagnosticsBtn) {
+        exportDiagnosticsBtn.addEventListener('click', () => {
+            const reporte = {
+                generado_en: new Date().toISOString(),
+                salud_sistema: saludReciente,
+                modulos: modulosRecientes.map((m) => ({
+                    nombre: m.nombre,
+                    endpoint: m.endpoint,
+                    ok: m.ok,
+                    latencia_ms: m.latenciaMs,
+                    error: m.error || null
+                })),
+                total_logs: logs.length,
+                logs
+            };
+            const blob = new Blob([JSON.stringify(reporte, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const enlace = document.createElement('a');
+            enlace.href = url;
+            enlace.download = `diagnostico-bike-store-mx-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(enlace);
+            enlace.click();
+            enlace.remove();
+            URL.revokeObjectURL(url);
+            notificar('Reporte de diagnóstico exportado en JSON.', 'success');
+        });
+    }
 
     window.addEventListener('storemx:session-changed', () => {
         if (!Auth.estaAutenticado()) {
