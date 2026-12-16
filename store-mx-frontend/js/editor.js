@@ -1,5 +1,5 @@
 // store-mx-frontend/js/editor.js
-// Editor enriquecido tipo "Mini Word" (Quill + Mammoth.js + DOMPurify) con optimización de imágenes, límites y respaldo offline.
+// Editor de texto enriquecido (WYSIWYG / RTE: Quill + Mammoth.js + DOMPurify) con optimización de imágenes, límites y respaldo offline.
 
 (function (global) {
     'use strict';

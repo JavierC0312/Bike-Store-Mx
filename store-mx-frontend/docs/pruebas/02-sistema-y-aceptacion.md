@@ -40,7 +40,7 @@ Escenarios end-to-end (E2E) de sistema y criterios de aceptación contrastados c
   1. Iniciar sesión en `views/login.html` y verificar que el navbar muestra **Panel Vendedor** y **Mi Perfil**.
   2. Abrir `views/seller.html`, consultar tickets de clientes en **Tickets y clientes**, abrir el chat modal y enviar una respuesta.
   3. En **Seguimiento de pedidos**, consultar `GET /api/v1/orders` y actualizar un pedido a `enviado` con código de rastreo (`PATCH /api/v1/orders/:id/status`).
-  4. En **Publicaciones del blog**, usar el editor **"Mini Word"** (`Quill` + importación `.docx`/`.md`/`.txt` + `DOMPurify`), verificar métricas de caracteres/peso en tiempo real, crear (`POST /api/v1/blog`), editar (`PUT /api/v1/blog/:id`) o eliminar (`DELETE /api/v1/blog/:id`) artículos propios desde `GET /api/v1/blog/manage`.
+  4. En **Publicaciones del blog**, usar el **Editor de texto enriquecido** (`Quill` + importación `.docx`/`.md`/`.txt` + `DOMPurify`), verificar métricas de caracteres/peso en tiempo real, crear (`POST /api/v1/blog`), editar (`PUT /api/v1/blog/:id`) o eliminar (`DELETE /api/v1/blog/:id`) artículos propios desde `GET /api/v1/blog/manage`.
 - **Criterio de aceptación:** El cliente visualiza la respuesta en `support.html` y el nuevo estado en `orders.html`; el artículo editado por vendedor permanece en revisión hasta aprobación administrativa.
 
 ### SIS-03: Flujo de Administrador (`role_id: 4`)
@@ -49,7 +49,7 @@ Escenarios end-to-end (E2E) de sistema y criterios de aceptación contrastados c
   1. Abrir `views/admin.html` y verificar las tarjetas KPI y tablas paginadas de resumen.
   2. En **Usuarios y roles**, crear (`POST /admin/users`), editar (`PUT /admin/users/:id`), cambiar rol (`PATCH /admin/users/:id/role`) o eliminar usuarios (`DELETE /admin/users/:id`) mediante modales estilizados, validando la protección sobre la propia cuenta admin.
   3. En **Productos y categorías**, crear, editar (`PUT /products/:id`) y desactivar/eliminar (`DELETE /products/:id`) productos desde modales y verificar su reflejo en `catalog.html`.
-  4. En **Aprobación de blog**, filtrar en tiempo real por ID/título/autor sobre tarjetas simétricas paginadas, abrir vista previa con `.blog-rich-document`, crear/editar en el editor "Mini Word", aprobar/desaprobar (`PATCH /blog/:postId/status`) o eliminar (`DELETE /blog/:postId`) publicaciones. Confirmar en `blog.html` que el administrador puede eliminar comentarios pero no editar comentarios de terceros.
+  4. En **Aprobación de blog**, filtrar en tiempo real por ID/título/autor sobre tarjetas simétricas paginadas, abrir vista previa con `.blog-rich-document`, crear/editar en el editor enriquecido WYSIWYG, aprobar/desaprobar (`PATCH /blog/:postId/status`) o eliminar (`DELETE /blog/:postId`) publicaciones. Confirmar en `blog.html` que el administrador puede eliminar comentarios pero no editar comentarios de terceros.
   5. En **Supervisión de pedidos**, filtrar y elegir un pedido desde el selector rápido (`GET /api/v1/orders`), verificar el resumen del cliente/total/artículos, pulsar **Generar código** (`BSMX-YYYYMMDD-XXXXXX`) y guardar actualización (`PATCH /orders/:id/status`).
 - **Criterio de aceptación:** Ningún modal usa `confirm()`/`prompt()`; las guardas de seguridad y moderación responden conforme al rol.
 

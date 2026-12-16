@@ -55,8 +55,8 @@ Este documento refleja el estado real de desarrollo del proyecto para guiar el t
 
 ### Mejoras de Pulido, Multimedia, CRUDs y QA (Bloques A, B y C)
 - [x] **Bloque A — Identidad Bike Store MX, Multimedia y Gráficos:** Unificación de marca a **Bike Store MX**, descarga/integración de `11` imágenes locales + video `hero-cycling.mp4`, fallbacks por categoría en `StoreMX.UI`, mejoras de contraste/animaciones en `theme.css` y gráficos interactivos con **Chart.js 4.4.7** (`js/charts.js`).
-- [x] **Bloque B — CRUDs por Rol, Editor "Mini Word" y Experiencia de Uso:**
-  - [x] Editor enriquecido tipo "Mini Word" (`js/editor.js` con **Quill 2.0.3**, **Mammoth.js 1.8.0** para `.docx`/`.md`/`.txt` y **DOMPurify 3.2.4**), compresión de imágenes por `<canvas>`, límite `10mb` en Express / `50,000` caracteres, clase editorial `.blog-rich-document` y recuperación de borrador ante `401`.
+- [x] **Bloque B — CRUDs por Rol, Editor de Texto Enriquecido y Experiencia de Uso:**
+  - [x] Editor de texto enriquecido (WYSIWYG / RTE) (`js/editor.js` con **Quill 2.0.3**, **Mammoth.js 1.8.0** para `.docx`/`.md`/`.txt` y **DOMPurify 3.2.4**), compresión de imágenes por `<canvas>`, límite `10mb` en Express / `50,000` caracteres, clase editorial `.blog-rich-document` y recuperación de borrador ante `401`.
   - [x] CRUDs completos en backend y frontend para artículos de blog, comentarios, productos, usuarios y listado de pedidos (`GET /api/v1/orders` para roles `3` y `4`).
   - [x] Restricción de que el Administrador (`role_id === 4`) no edita comentarios de terceros (solo modera/elimina), prevención anti-spam/auto-réplicas en comentarios (`30s` cooldown, máx. `3` por artículo, sin duplicados ni auto-respuesta consecutiva), paginación en listados extensos y formularios secundarios/perfil encapsulados en modales.
   - [x] Panel Administrativo pulido con tarjetas de blog simétricas y supervisión ágil de pedidos (buscador, selector rápido, resumen del pedido seleccionado y generador automático de código `BSMX-YYYYMMDD-XXXXXX`).

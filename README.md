@@ -37,7 +37,7 @@ Plataforma web de comercio electrónico, blog comunitario, soporte mediante tick
 | Librería | Versión | Vistas donde se carga | Uso principal |
 | :--- | :--- | :--- | :--- |
 | `Chart.js` | `4.4.7` | `index.html`, `catalog.html`, `product.html`, `maintenance.html` | Gráficos estadísticos en `js/charts.js` con respaldo tabular/KPI |
-| `Quill` | `2.0.3` | `blog.html`, `seller.html`, `admin.html` | Editor de texto enriquecido tipo "Mini Word" |
+| `Quill` | `2.0.3` | `blog.html`, `seller.html`, `admin.html` | Editor de texto enriquecido (WYSIWYG / RTE) |
 | `Mammoth.js` | `1.8.0` | `blog.html`, `seller.html`, `admin.html` | Importación de documentos `.docx` al editor (además de `.md` y `.txt`) |
 | `DOMPurify` | `3.2.4` | `blog.html`, `seller.html`, `admin.html` | Sanitización estricta HTML anti-XSS en `js/editor.js` |
 
@@ -54,7 +54,7 @@ Plataforma web de comercio electrónico, blog comunitario, soporte mediante tick
 | **Técnico** | `5` | Públicas + `maintenance.html`, `profile.html` | Diagnóstico del sistema (`GET /admin/health`), latencia de BD, memoria RAM, sondeo en vivo de APIs, gráficos de rendimiento y logs (`GET /admin/logs`) |
 
 ### Controles clave implementados
-- **Editor "Mini Word" (`js/editor.js`) + documento editorial (`.blog-rich-document`):** Límite de `50,000` caracteres de texto y `8 MB` de HTML (`10 MB` de payload en Express), compresión automática de imágenes mediante `<canvas>` (`1000 px` ancho máx., calidad `0.8`), recuperación de borrador local ante expiración de sesión (`401`) y sanitización con `DOMPurify` (prohibiendo `<script>`, `<style>`, `<iframe>` y atributos `style=`/`on*`).
+- **Editor de texto enriquecido (WYSIWYG / RTE, `js/editor.js`) + documento editorial (`.blog-rich-document`):** Límite de `50,000` caracteres de texto y `8 MB` de HTML (`10 MB` de payload en Express), compresión automática de imágenes mediante `<canvas>` (`1000 px` ancho máx., calidad `0.8`), recuperación de borrador local ante expiración de sesión (`401`) y sanitización con `DOMPurify` (prohibiendo `<script>`, `<style>`, `<iframe>` y atributos `style=`/`on*`).
 - **Anti-spam y moderación de comentarios (`blogService.js` + `blog.js`):** Cooldown de `30` segundos entre comentarios, máximo `3` comentarios por usuario en un mismo artículo, bloqueo de duplicados normalizados y bloqueo de auto-respuestas consecutivas (`429`). El Administrador (`role_id === 4`) únicamente modera/elimina comentarios (`403` si intenta editar comentarios de terceros).
 - **Paginación, modales y accesibilidad:** Listados paginados en blog, administración y pedidos/tickets; formularios de edición (incluyendo edición de perfil en `profile.html`) encapsulados en modales estilizados con cierre mediante botón, clic en fondo o tecla `Escape`.
 
@@ -101,5 +101,5 @@ Documentación detallada por etapas disponible en [`store-mx-frontend/docs/prueb
 ## 6. Estado del Proyecto
 
 - [x] Bloques 1 a 5 completados (autenticación, catálogo, carrito/checkout/pedidos, favoritos, perfil, soporte/chat, blog y paneles Vendedor/Admin/Técnico).
-- [x] Bloques A, B y C completados (identidad **Bike Store MX**, multimedia local, `Chart.js`, editor "Mini Word", CRUDs completos por rol, anti-spam, paginación, modales, generador de códigos de seguimiento, documentación y suite QA).
+- [x] Bloques A, B y C completados (identidad **Bike Store MX**, multimedia local, `Chart.js`, editor de texto enriquecido, CRUDs completos por rol, anti-spam, paginación, modales, generador de códigos de seguimiento, documentación y suite QA).
 - [ ] **Fase 13: Despliegue** (pendiente).

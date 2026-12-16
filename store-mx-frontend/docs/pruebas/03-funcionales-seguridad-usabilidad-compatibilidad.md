@@ -24,7 +24,7 @@ Resultados reales de la auditoría estática/dinámica ejecutada sobre `store-mx
 | :--- | :--- | :--- | :---: | :--- |
 | FNC-01 | Funcional | Sintaxis válida en los `18` módulos JS del frontend | PASS | `node --check` exitoso en los `18` archivos (`audit.stage2.mjs`) |
 | FNC-02 | Funcional | Reglas `AGENT_RULES.md` (cero `style=`, `<style>` y diálogos nativos) | PASS | `prohibitedHits: []` en `14` vistas y `18` scripts |
-| FNC-03 | Funcional | Editor "Mini Word", límites de texto/payload y código de rastreo `BSMX-...` | PASS | `UNI-10`, `UNI-11`, `CB-06` y `CN-07` verificados (`PASS`) |
+| FNC-03 | Funcional | Editor de texto enriquecido, límites de texto/payload y código de rastreo `BSMX-...` | PASS | `UNI-10`, `UNI-11`, `CB-06` y `CN-07` verificados (`PASS`) |
 | SEG-01 | Seguridad | Protección de endpoints sin token JWT en backend | PASS | HTTP `401` verificado en 8 rutas protegidas (`INT-03`) |
 | SEG-02 | Seguridad | Control de acceso por rol (RBAC) en backend CRUD | PASS | HTTP `403` para Cliente (`2`) en rutas de roles `3`, `4` y `5` (`INT-05`, `INT-12`, `CG-05`) |
 | SEG-03 | Seguridad | Guardas de ruta en vistas privadas del frontend | PASS | `8/8` módulos privados validan `estaAutenticado()` / `role_id` y usan `window.location.replace` |

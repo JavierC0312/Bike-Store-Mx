@@ -39,7 +39,7 @@ Catálogo final de ejecución automatizada y protocolo de validación manual en 
 - [x] **Blog (`blog.html`):** Leer artículo con estilo editorial `.blog-rich-document`, verificar reglas anti-spam en comentarios y editar/eliminar únicamente comentarios propios.
 
 ### C. Flujo E2E — Roles Staff (`3`, `4`, `5`)
-- [x] **Vendedor (`seller.html`, rol `3`):** Responder ticket de cliente en modal de chat, consultar y actualizar estado de pedido (`GET /orders`, `PATCH /orders/:id/status`), y crear/editar/eliminar artículos propios con el editor **"Mini Word"** (importación `.docx`/`.md`/`.txt` + límites).
+- [x] **Vendedor (`seller.html`, rol `3`):** Responder ticket de cliente en modal de chat, consultar y actualizar estado de pedido (`GET /orders`, `PATCH /orders/:id/status`), y crear/editar/eliminar artículos propios con el **Editor de texto enriquecido** (importación `.docx`/`.md`/`.txt` + límites).
 - [x] **Administrador (`admin.html`, rol `4`):** Revisar KPIs y tablas paginadas, crear/editar/cambiar rol/eliminar usuarios, gestionar productos en modal, filtrar y moderar publicaciones en columnas simétricas del blog (`aprobar`/`desaprobar`/`editar`/`eliminar`), confirmar que no edita comentarios de terceros en `blog.html`, y probar en **Supervisión de pedidos** el selector rápido + resumen + botón **Generar código** (`BSMX-YYYYMMDD-XXXXXX`).
 - [x] **Técnico (`maintenance.html`, rol `5`):** Confirmar métricas reales de `GET /admin/health` (latencia BD, RAM, uptime), gráficos `Chart.js` en tiempo real, sondeo de endpoints y filtrado de `system_logs`.
 

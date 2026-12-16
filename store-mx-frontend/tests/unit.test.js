@@ -330,7 +330,7 @@ test('Auditoría estática: cero style=, <style> y alert/confirm/prompt en todas
     });
 });
 
-// ================= 6. EDITOR MINI WORD, SEGUIMIENTO, ANTI-SPAM Y ROLES =================
+// ================= 6. EDITOR DE TEXTO ENRIQUECIDO (WYSIWYG / RTE), SEGUIMIENTO, ANTI-SPAM Y ROLES =================
 test('StoreMX.Editor: límites, sanitización fallback/DOMPurify y recuperación de borrador', () => {
     const store = new Map();
     let sanitizeCallArgs = null;
