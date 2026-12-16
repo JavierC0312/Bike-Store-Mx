@@ -238,3 +238,79 @@ test('CG-04: POST /payments/intent con orderId inexistente o no autorizado respo
     });
     assert.equal(res.status, 400);
 });
+
+test('CN-07: POST /blog con título mayor a 200 caracteres responde 400', async () => {
+    const sellerEmail = process.env.TEST_SELLER_EMAIL;
+    const sellerPass = process.env.TEST_SELLER_PASSWORD;
+    assert.ok(sellerEmail && sellerPass, 'Faltan credenciales de vendedor en .env.test');
+
+    const loginRes = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: { email: sellerEmail, password: sellerPass }
+    });
+    assert.equal(loginRes.status, 200);
+    const sellerToken = loginRes.data?.data?.token;
+
+    const longTitle = 'A'.repeat(201);
+    const res = await apiRequest('/blog', {
+        method: 'POST',
+        token: sellerToken,
+        body: { title: longTitle, content: '<p>Contenido válido de prueba.</p>' }
+    });
+    assert.equal(res.status, 400);
+});
+
+test('CB-06: editor.js neutraliza HTML inseguro y rechaza archivos de extensión no permitida', async () => {
+    const windowMock = {
+        localStorage: { getItem: () => null, setItem() {}, removeItem() {} }
+    };
+    windowMock.window = windowMock;
+    vm.runInNewContext(fs.readFileSync(path.join(frontendDir, 'js', 'editor.js'), 'utf8'), windowMock);
+
+    const { Editor } = windowMock.StoreMX;
+    const sanitizado = Editor.sanitizarHtml('<script>alert(1)</script><p style="color:red">Hola</p>');
+    assert.equal(sanitizado.includes('<script'), false);
+    assert.equal(sanitizado.includes('style='), false);
+
+    await assert.rejects(
+        () => Editor.importarArchivoComoHtml({ name: 'archivo.exe', text: async () => 'x' }),
+        /Formato no compatible/i
+    );
+});
+
+test('CG-05: Escalamiento RBAC bloqueado en endpoints CRUD de blog, pedidos, productos, usuarios y comentarios', async () => {
+    const adminEmail = process.env.TEST_ADMIN_EMAIL;
+    const adminPass = process.env.TEST_ADMIN_PASSWORD;
+    assert.ok(adminEmail && adminPass, 'Faltan credenciales de admin en .env.test');
+
+    const rutasClienteBloqueadas = [
+        { endpoint: '/orders', method: 'GET' },
+        { endpoint: '/blog/manage', method: 'GET' },
+        { endpoint: '/blog/1/status', method: 'PATCH', body: { is_approved: true } },
+        { endpoint: '/products/1', method: 'DELETE' },
+        { endpoint: '/admin/users/1', method: 'DELETE' }
+    ];
+
+    for (const ruta of rutasClienteBloqueadas) {
+        const res = await apiRequest(ruta.endpoint, {
+            method: ruta.method,
+            token: clientToken,
+            body: ruta.body
+        });
+        assert.equal(res.status, 403, `Se esperaba 403 para Cliente en ${ruta.method} ${ruta.endpoint}`);
+    }
+
+    const adminLogin = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: { email: adminEmail, password: adminPass }
+    });
+    assert.equal(adminLogin.status, 200);
+    const adminToken = adminLogin.data?.data?.token;
+
+    const adminEditComment = await apiRequest('/blog/1/comments/1', {
+        method: 'PUT',
+        token: adminToken,
+        body: { content: 'Admin no debe editar comentarios' }
+    });
+    assert.equal(adminEditComment.status, 403);
+});

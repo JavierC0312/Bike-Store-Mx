@@ -1,10 +1,11 @@
-# Hoja de Ruta del Proyecto — Store MX (`Bike-Store-Mx`)
+# Hoja de Ruta del Proyecto — Bike Store MX (`Bike-Store-Mx`)
 
-Este documento refleja el estado real de desarrollo del proyecto para guiar el trabajo por bloques con agentes de IA.
+Este documento refleja el estado real de desarrollo del proyecto para guiar el trabajo por bloques y la validación previa a despliegue.
 
 ## Estado General
-- **Backend (`store-mx-backend/`):** Implementado y estructurado por capas (`routes`, `controllers`, `services`, `repositories`, `middlewares`). Listo para ser consumido en `/api/v1/...`.
-- **Frontend (`store-mx-frontend/`):** En progreso. Actualmente cuenta con `css/theme.css`, `views/login.html` y `js/auth.js`.
+- **Backend (`store-mx-backend/`):** Implementado y estructurado por capas (`routes`, `controllers`, `services`, `repositories`, `middlewares`, `config`, `utils`). API REST operativa en `/api/v1/...` con CRUDs completos por rol, soporte de payloads de hasta `10mb`, RBAC y reglas anti-spam.
+- **Frontend (`store-mx-frontend/`):** Completado en su arquitectura modular sin frameworks (`css/theme.css`, `14` vistas HTML en `views/`, `18` módulos JS en `js/` incluyendo `charts.js` y `editor.js`, `11` imágenes y video MP4 local en `assets/`).
+- **Documentación y QA (`README.md`, `store-mx-frontend/docs/pruebas/`, `store-mx-frontend/tests/`):** Suite automatizada con pruebas unitarias, integración real contra `/api/v1`, caja negra/blanca/gris y auditoría estática (`0` estilos inline, `0` diálogos nativos).
 
 ---
 
@@ -49,6 +50,17 @@ Este documento refleja el estado real de desarrollo del proyecto para guiar el t
 - [x] Frontend: **Panel de Vendedor** (clientes asignados, seguimiento/actualización de pedidos, respuesta a mensajes y publicaciones propias).
 - [x] Frontend: **Panel Administrativo** (gestión de usuarios, vendedores, roles, productos, categorías, aprobación de publicaciones, tickets, pedidos y estadísticas).
 - [x] Frontend: **Panel Técnico de Mantenimiento** (logs del sistema, diagnóstico de módulos, latencia/estado de BD y estado de APIs).
+
+---
+
+### Mejoras de Pulido, Multimedia, CRUDs y QA (Bloques A, B y C)
+- [x] **Bloque A — Identidad Bike Store MX, Multimedia y Gráficos:** Unificación de marca a **Bike Store MX**, descarga/integración de `11` imágenes locales + video `hero-cycling.mp4`, fallbacks por categoría en `StoreMX.UI`, mejoras de contraste/animaciones en `theme.css` y gráficos interactivos con **Chart.js 4.4.7** (`js/charts.js`).
+- [x] **Bloque B — CRUDs por Rol, Editor "Mini Word" y Experiencia de Uso:**
+  - [x] Editor enriquecido tipo "Mini Word" (`js/editor.js` con **Quill 2.0.3**, **Mammoth.js 1.8.0** para `.docx`/`.md`/`.txt` y **DOMPurify 3.2.4**), compresión de imágenes por `<canvas>`, límite `10mb` en Express / `50,000` caracteres, clase editorial `.blog-rich-document` y recuperación de borrador ante `401`.
+  - [x] CRUDs completos en backend y frontend para artículos de blog, comentarios, productos, usuarios y listado de pedidos (`GET /api/v1/orders` para roles `3` y `4`).
+  - [x] Restricción de que el Administrador (`role_id === 4`) no edita comentarios de terceros (solo modera/elimina), prevención anti-spam/auto-réplicas en comentarios (`30s` cooldown, máx. `3` por artículo, sin duplicados ni auto-respuesta consecutiva), paginación en listados extensos y formularios secundarios/perfil encapsulados en modales.
+  - [x] Panel Administrativo pulido con tarjetas de blog simétricas y supervisión ágil de pedidos (buscador, selector rápido, resumen del pedido seleccionado y generador automático de código `BSMX-YYYYMMDD-XXXXXX`).
+- [x] **Bloque C — Documentación y Suite de Pruebas:** Creación de `README.md`, actualización de `ROADMAP.md`, ampliación de `store-mx-frontend/tests/` y actualización de reportes en `store-mx-frontend/docs/pruebas/`.
 
 ---
 

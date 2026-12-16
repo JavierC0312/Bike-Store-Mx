@@ -302,3 +302,217 @@ test('INT-10: Técnico (rol 5) consulta /admin/health y /admin/logs y es bloquea
     const forbiddenAdmin = await apiRequest('/admin/users', { token });
     assert.equal(forbiddenAdmin.status, 403);
 });
+
+test('INT-11: CRUD completo de Blog y Comentarios, anti-spam y restricción de edición para Admin', async () => {
+    assert.ok(clientToken, 'Requiere token de cliente de INT-04');
+    const { token: sellerToken } = await loginStaff('TEST_SELLER_EMAIL', 'TEST_SELLER_PASSWORD', 3, 'Vendedor');
+    const { token: adminToken } = await loginStaff('TEST_ADMIN_EMAIL', 'TEST_ADMIN_PASSWORD', 4, 'Administrador');
+
+    let tempPostId = null;
+
+    try {
+        const createdPost = await apiRequest('/blog', {
+            method: 'POST',
+            token: sellerToken,
+            body: {
+                title: `Artículo QA Integración ${Date.now()}`,
+                content: '<h2>Prueba</h2><p>Contenido enriquecido válido para validación QA.</p>'
+            }
+        });
+        assert.equal(createdPost.status, 201);
+        tempPostId = createdPost.data?.data?.id;
+        assert.ok(tempPostId);
+        assert.equal(createdPost.data?.data?.is_approved, false);
+
+        const managed = await apiRequest('/blog/manage', { token: sellerToken });
+        assert.equal(managed.status, 200);
+        assert.ok(managed.data?.data?.some((p) => String(p.id) === String(tempPostId)));
+
+        const editedPost = await apiRequest(`/blog/${encodeURIComponent(tempPostId)}`, {
+            method: 'PUT',
+            token: sellerToken,
+            body: {
+                title: `Artículo QA Editado ${Date.now()}`,
+                content: '<p>Contenido actualizado por vendedor.</p>'
+            }
+        });
+        assert.equal(editedPost.status, 200);
+
+        const approved = await apiRequest(`/blog/${encodeURIComponent(tempPostId)}/status`, {
+            method: 'PATCH',
+            token: adminToken,
+            body: { is_approved: true }
+        });
+        assert.equal(approved.status, 200);
+        assert.equal(approved.data?.data?.is_approved, true);
+
+        const commentRes = await apiRequest(`/blog/${encodeURIComponent(tempPostId)}/comments`, {
+            method: 'POST',
+            token: clientToken,
+            body: { content: 'Comentario QA inicial sobre la ruta.' }
+        });
+        assert.equal(commentRes.status, 201);
+        const commentId = commentRes.data?.data?.id;
+        assert.ok(commentId);
+
+        const selfReplyRes = await apiRequest(`/blog/${encodeURIComponent(tempPostId)}/comments`, {
+            method: 'POST',
+            token: clientToken,
+            body: { content: 'Auto respuesta consecutiva bloqueada.' }
+        });
+        assert.equal(selfReplyRes.status, 429);
+
+        const adminEditComment = await apiRequest(
+            `/blog/${encodeURIComponent(tempPostId)}/comments/${encodeURIComponent(commentId)}`,
+            {
+                method: 'PUT',
+                token: adminToken,
+                body: { content: 'Intento de edición por admin.' }
+            }
+        );
+        assert.equal(adminEditComment.status, 403);
+
+        const clientEditComment = await apiRequest(
+            `/blog/${encodeURIComponent(tempPostId)}/comments/${encodeURIComponent(commentId)}`,
+            {
+                method: 'PUT',
+                token: clientToken,
+                body: { content: 'Comentario QA editado por su autor.' }
+            }
+        );
+        assert.equal(clientEditComment.status, 200);
+
+        const adminDeleteComment = await apiRequest(
+            `/blog/${encodeURIComponent(tempPostId)}/comments/${encodeURIComponent(commentId)}`,
+            {
+                method: 'DELETE',
+                token: adminToken
+            }
+        );
+        assert.equal(adminDeleteComment.status, 200);
+
+        const unapproved = await apiRequest(`/blog/${encodeURIComponent(tempPostId)}/status`, {
+            method: 'PATCH',
+            token: adminToken,
+            body: { is_approved: false }
+        });
+        assert.equal(unapproved.status, 200);
+        assert.equal(unapproved.data?.data?.is_approved, false);
+    } finally {
+        if (tempPostId) {
+            const delPost = await apiRequest(`/blog/${encodeURIComponent(tempPostId)}`, {
+                method: 'DELETE',
+                token: adminToken
+            });
+            assert.equal(delPost.status, 200);
+        }
+    }
+});
+
+test('INT-12: CRUD de Productos y Usuarios + listado GET /orders para Vendedor/Admin', async () => {
+    assert.ok(clientToken, 'Requiere token de cliente de INT-04');
+    const { token: sellerToken } = await loginStaff('TEST_SELLER_EMAIL', 'TEST_SELLER_PASSWORD', 3, 'Vendedor');
+    const { token: adminToken, user: adminUser } = await loginStaff(
+        'TEST_ADMIN_EMAIL',
+        'TEST_ADMIN_PASSWORD',
+        4,
+        'Administrador'
+    );
+
+    const ordersAdmin = await apiRequest('/orders', { token: adminToken });
+    assert.equal(ordersAdmin.status, 200);
+    assert.ok(Array.isArray(ordersAdmin.data?.data));
+
+    const ordersSeller = await apiRequest('/orders', { token: sellerToken });
+    assert.equal(ordersSeller.status, 200);
+    assert.ok(Array.isArray(ordersSeller.data?.data));
+
+    const ordersClient = await apiRequest('/orders', { token: clientToken });
+    assert.equal(ordersClient.status, 403);
+
+    let tempProductId = null;
+    let tempUserId = null;
+
+    try {
+        const suffix = Date.now();
+        const createdProduct = await apiRequest('/products', {
+            method: 'POST',
+            token: adminToken,
+            body: {
+                sku: `QA-SKU-${suffix}`,
+                name: `Producto QA ${suffix}`,
+                brand: 'Bike Store QA',
+                description: 'Producto temporal de integración QA',
+                price: 499,
+                stock: 5
+            }
+        });
+        assert.equal(createdProduct.status, 201);
+        tempProductId = createdProduct.data?.data?.id;
+        assert.ok(tempProductId);
+
+        const productDetail = await apiRequest(`/products/${encodeURIComponent(tempProductId)}`);
+        assert.equal(productDetail.status, 200);
+
+        const updatedProduct = await apiRequest(`/products/${encodeURIComponent(tempProductId)}`, {
+            method: 'PUT',
+            token: adminToken,
+            body: { price: 549, stock: 7 }
+        });
+        assert.equal(updatedProduct.status, 200);
+
+        const deletedProduct = await apiRequest(`/products/${encodeURIComponent(tempProductId)}`, {
+            method: 'DELETE',
+            token: adminToken
+        });
+        assert.equal(deletedProduct.status, 200);
+        tempProductId = null;
+
+        const createdUser = await apiRequest('/admin/users', {
+            method: 'POST',
+            token: adminToken,
+            body: {
+                email: `qa.admin.user.${suffix}@storemx.test`,
+                password: 'QaUserPass123!',
+                first_name: 'Usuario',
+                last_name: 'TemporalQA',
+                role_id: 2
+            }
+        });
+        assert.equal(createdUser.status, 201);
+        tempUserId = createdUser.data?.data?.id;
+        assert.ok(tempUserId);
+
+        const fetchedUser = await apiRequest(`/admin/users/${encodeURIComponent(tempUserId)}`, {
+            token: adminToken
+        });
+        assert.equal(fetchedUser.status, 200);
+
+        const updatedUser = await apiRequest(`/admin/users/${encodeURIComponent(tempUserId)}`, {
+            method: 'PUT',
+            token: adminToken,
+            body: { first_name: 'UsuarioEditadoQA' }
+        });
+        assert.equal(updatedUser.status, 200);
+
+        const selfDeleteGuard = await apiRequest(`/admin/users/${encodeURIComponent(adminUser.id)}`, {
+            method: 'DELETE',
+            token: adminToken
+        });
+        assert.equal(selfDeleteGuard.status, 400);
+    } finally {
+        if (tempProductId) {
+            await apiRequest(`/products/${encodeURIComponent(tempProductId)}`, {
+                method: 'DELETE',
+                token: adminToken
+            });
+        }
+        if (tempUserId) {
+            const delUser = await apiRequest(`/admin/users/${encodeURIComponent(tempUserId)}`, {
+                method: 'DELETE',
+                token: adminToken
+            });
+            assert.equal(delUser.status, 200);
+        }
+    }
+});

@@ -329,3 +329,108 @@ test('Auditoría estática: cero style=, <style> y alert/confirm/prompt en todas
         );
     });
 });
+
+// ================= 6. EDITOR MINI WORD, SEGUIMIENTO, ANTI-SPAM Y ROLES =================
+test('StoreMX.Editor: límites, sanitización fallback/DOMPurify y recuperación de borrador', () => {
+    const store = new Map();
+    let sanitizeCallArgs = null;
+    const editorPath = path.join(FRONTEND_DIR, 'js', 'editor.js');
+
+    const crearSandboxEditor = (conDomPurify = false) => {
+        const windowMock = {
+            localStorage: {
+                getItem: (k) => (store.has(k) ? store.get(k) : null),
+                setItem: (k, v) => store.set(k, String(v)),
+                removeItem: (k) => store.delete(k)
+            }
+        };
+        if (conDomPurify) {
+            windowMock.DOMPurify = {
+                addHook() {},
+                sanitize: (html, cfg) => {
+                    sanitizeCallArgs = { html, cfg };
+                    return '<p>Contenido sanitizado</p>';
+                }
+            };
+        }
+        windowMock.window = windowMock;
+        vm.runInNewContext(fs.readFileSync(editorPath, 'utf8'), windowMock);
+        return windowMock.StoreMX.Editor;
+    };
+
+    const editorFallback = crearSandboxEditor(false);
+    assert.equal(editorFallback.LIMITES.MAX_CARACTERES_TEXTO, 50000);
+    assert.equal(editorFallback.LIMITES.MAX_BYTES_HTML, 8 * 1024 * 1024);
+
+    const limpioFallback = editorFallback.sanitizarHtml('<p style="color:red">Hola</p><script>alert(1)</script>');
+    assert.equal(limpioFallback.includes('<script'), false);
+    assert.equal(limpioFallback.includes('style='), false);
+    assert.match(limpioFallback, /Hola/);
+
+    editorFallback.guardarBorradorRecuperacion('blog_admin', { title: 'Borrador QA', content: '<p>Texto</p>' });
+    const borradorLeido = editorFallback.leerBorradorRecuperacion('blog_admin');
+    assert.equal(borradorLeido?.title, 'Borrador QA');
+    assert.equal(borradorLeido?.content, '<p>Texto</p>');
+    editorFallback.limpiarBorradorRecuperacion('blog_admin');
+    assert.equal(editorFallback.leerBorradorRecuperacion('blog_admin'), null);
+
+    const editorConPurify = crearSandboxEditor(true);
+    const limpioPurify = editorConPurify.sanitizarHtml('<h2>Título</h2><p>Cuerpo</p>');
+    assert.equal(limpioPurify, '<p>Contenido sanitizado</p>');
+    assert.ok(sanitizeCallArgs.cfg.FORBID_TAGS.includes('script'));
+    assert.ok(sanitizeCallArgs.cfg.FORBID_TAGS.includes('style'));
+    assert.ok(sanitizeCallArgs.cfg.FORBID_ATTR.includes('style'));
+    assert.ok(sanitizeCallArgs.cfg.FORBID_ATTR.includes('onerror'));
+});
+
+test('Generador de código BSMX, normalización anti-spam y paginación en listas', () => {
+    const generarCodigoSeguimiento = () => {
+        const ahora = new Date();
+        const yyyy = String(ahora.getFullYear());
+        const mm = String(ahora.getMonth() + 1).padStart(2, '0');
+        const dd = String(ahora.getDate()).padStart(2, '0');
+        const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let sufijo = '';
+        for (let i = 0; i < 6; i += 1) {
+            sufijo += alfabeto[Math.floor(Math.random() * alfabeto.length)];
+        }
+        return `BSMX-${yyyy}${mm}${dd}-${sufijo}`;
+    };
+
+    const codigos = new Set(Array.from({ length: 15 }, () => generarCodigoSeguimiento()));
+    assert.equal(codigos.size, 15);
+    for (const codigo of codigos) {
+        assert.match(codigo, /^BSMX-\d{8}-[A-HJ-NP-Z2-9]{6}$/);
+    }
+
+    const normalizar = (txt) => String(txt || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    assert.equal(normalizar('  ¡Excelente   bicicleta! '), normalizar('¡excelente bicicleta!'));
+
+    const paginar = (items, pagina, porPagina) => {
+        const totalPaginas = Math.max(1, Math.ceil(items.length / porPagina));
+        const actual = Math.min(Math.max(1, pagina), totalPaginas);
+        const inicio = (actual - 1) * porPagina;
+        return { totalPaginas, actual, slice: items.slice(inicio, inicio + porPagina) };
+    };
+
+    const res = paginar(Array.from({ length: 23 }, (_, i) => i + 1), 5, 10);
+    assert.equal(res.totalPaginas, 3);
+    assert.equal(res.actual, 3);
+    assert.deepEqual(res.slice, [21, 22, 23]);
+});
+
+test('Auditoría estática de reglas de rol: Admin no edita comentarios y pedidos usan GET /orders', () => {
+    const blogJs = fs.readFileSync(path.join(FRONTEND_DIR, 'js', 'blog.js'), 'utf8');
+    const adminJs = fs.readFileSync(path.join(FRONTEND_DIR, 'js', 'admin.js'), 'utf8');
+
+    assert.ok(blogJs.includes('puedeEditar = Boolean(comentario.id) && esAutor && !esAdmin'));
+    assert.ok(blogJs.includes('puedeEliminar = Boolean(comentario.id) && (esAutor || esAdmin)'));
+    assert.ok(adminJs.includes('generarCodigoSeguimiento'));
+    assert.ok(adminJs.includes("API.get('/orders')"));
+});
