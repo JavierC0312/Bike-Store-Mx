@@ -520,6 +520,74 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    const TITULO_BASE_BLOG = 'Blog de Ciclismo | Bike Store MX';
+    const DESCRIPCION_BASE_BLOG = 'Blog de ciclismo Bike Store MX: rutas, mecánica, consejos y novedades de la comunidad.';
+
+    const actualizarMetaTag = (selector, attr, valor) => {
+        const el = document.querySelector(selector);
+        if (el && valor) {
+            el.setAttribute(attr, String(valor));
+        }
+    };
+
+    const limpiarSeoArticulo = () => {
+        document.title = TITULO_BASE_BLOG;
+        actualizarMetaTag('meta[name="description"]', 'content', DESCRIPCION_BASE_BLOG);
+        actualizarMetaTag('meta[property="og:title"]', 'content', TITULO_BASE_BLOG);
+        actualizarMetaTag('meta[property="og:description"]', 'content', DESCRIPCION_BASE_BLOG);
+        const existing = document.getElementById('article-jsonld');
+        if (existing) existing.remove();
+    };
+
+    const actualizarSeoArticulo = (post, tema) => {
+        if (!post) return;
+        const titulo = `${post.title || 'Artículo'} | Bike Store MX`;
+        const textoLimpio = extraerTexto(post.content);
+        const descripcion = (textoLimpio ? textoLimpio.slice(0, 155) : DESCRIPCION_BASE_BLOG);
+
+        document.title = titulo;
+        actualizarMetaTag('meta[name="description"]', 'content', descripcion);
+        actualizarMetaTag('meta[property="og:title"]', 'content', titulo);
+        actualizarMetaTag('meta[property="og:description"]', 'content', descripcion);
+
+        const imagenFallback = UI && typeof UI.obtenerImagenPorCategoria === 'function'
+            ? UI.obtenerImagenPorCategoria(tema)
+            : '../assets/img/banner-taller.jpg';
+        let imagenAbsoluta = imagenFallback;
+        try {
+            imagenAbsoluta = new URL((post.image_url || '').trim() || imagenFallback, window.location.href).href;
+        } catch {
+            imagenAbsoluta = imagenFallback;
+        }
+
+        const schema = {
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            headline: post.title || 'Artículo de ciclismo',
+            description: descripcion,
+            image: [imagenAbsoluta],
+            datePublished: post.created_at || new Date().toISOString(),
+            author: {
+                '@type': 'Person',
+                name: obtenerAutor(post)
+            },
+            publisher: {
+                '@type': 'Organization',
+                name: 'Bike Store MX'
+            },
+            mainEntityOfPage: window.location.href
+        };
+
+        let scriptJsonLd = document.getElementById('article-jsonld');
+        if (!scriptJsonLd) {
+            scriptJsonLd = document.createElement('script');
+            scriptJsonLd.id = 'article-jsonld';
+            scriptJsonLd.type = 'application/ld+json';
+            document.head.appendChild(scriptJsonLd);
+        }
+        scriptJsonLd.textContent = JSON.stringify(schema);
+    };
+
     const abrirArticulo = async (post, botonOrigen = null) => {
         articuloActivo = post;
         ultimoElementoEnfocado = botonOrigen || document.activeElement;
@@ -584,6 +652,7 @@ document.addEventListener('DOMContentLoaded', () => {
             window.history.replaceState(null, '', `${url.pathname}${url.search}`);
         }
 
+        actualizarSeoArticulo(post, tema);
         await cargarComentarios(post.id);
     };
 
@@ -593,6 +662,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.remove('modal-open');
         articuloActivo = null;
         comentarioEnEdicionId = null;
+        limpiarSeoArticulo();
 
         if (window.history && typeof window.history.replaceState === 'function') {
             const url = new URL(window.location.href);

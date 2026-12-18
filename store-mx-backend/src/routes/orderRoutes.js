@@ -11,6 +11,7 @@ router.use(protect);
 // Comprar y dar seguimiento a sus propios pedidos
 router.post('/checkout', restrictTo(2), orderController.createOrder);
 router.get('/my-orders', restrictTo(2), orderController.getMyOrders);
+router.patch('/:id/cancel', restrictTo(2), orderController.cancelOrder);
 
 // ================= RUTAS DE VENDEDORES/ADMINS (Roles 3 y 4) =================
 // Listar todos los pedidos para supervisión y seguimiento

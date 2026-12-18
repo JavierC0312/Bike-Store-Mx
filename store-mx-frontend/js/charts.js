@@ -104,12 +104,81 @@
         if (kpiBlog) kpiBlog.textContent = String(articulos.length);
         if (kpiStock) kpiStock.textContent = String(totalStock);
 
+        const catCanvas = document.getElementById('home-categories-chart');
+        const stockCanvas = document.getElementById('home-stock-chart');
+        const catCard = catCanvas && typeof catCanvas.closest === 'function'
+            ? catCanvas.closest('.chart-card')
+            : null;
+        const stockCard = stockCanvas && typeof stockCanvas.closest === 'function'
+            ? stockCanvas.closest('.chart-card')
+            : null;
+        const chartsGrid = stockCard && typeof stockCard.closest === 'function'
+            ? stockCard.closest('.charts-grid')
+            : null;
+        const stockTitleEl = stockCard ? stockCard.querySelector('.chart-card-title') : null;
+        const stockSubtitleEl = stockCard ? stockCard.querySelector('.chart-card-subtitle') : null;
+
         if (etiquetas.length === 0) {
+            if (catCard) catCard.hidden = false;
+            if (chartsGrid) chartsGrid.classList.remove('charts-grid-single');
+            if (stockTitleEl) stockTitleEl.textContent = 'Inventario por categoría';
+            if (stockSubtitleEl) stockSubtitleEl.textContent = 'Unidades totales disponibles para envío inmediato.';
             const msg = 'Conecta el backend en el puerto 3000 para visualizar la distribución real del catálogo.';
             renderizarGrafico('home-categories-chart', null, 'home-categories-fallback', msg);
             renderizarGrafico('home-stock-chart', null, 'home-stock-fallback', msg);
             return;
         }
+
+        if (etiquetas.length <= 1) {
+            destruirSiExiste('home-categories-chart');
+            if (catCard) catCard.hidden = true;
+            if (chartsGrid) chartsGrid.classList.add('charts-grid-single');
+            if (stockTitleEl) stockTitleEl.textContent = 'Inventario por producto';
+            if (stockSubtitleEl) stockSubtitleEl.textContent = 'Unidades disponibles de los productos activos en catálogo.';
+
+            const topProductos = productos.slice(0, 8);
+            const etiquetasProductos = topProductos.map((p) => {
+                const nombre = String(p?.name || 'Producto').trim();
+                return nombre.length > 22 ? `${nombre.slice(0, 19)}...` : nombre;
+            });
+            const stockProductos = topProductos.map((p) => Math.max(0, Number(p?.stock) || 0));
+            const resumenProductos = topProductos
+                .map((p, i) => `${p?.name || 'Producto'}: ${stockProductos[i]} uds.`)
+                .join(' · ');
+
+            renderizarGrafico(
+                'home-stock-chart',
+                {
+                    type: 'bar',
+                    data: {
+                        labels: etiquetasProductos,
+                        datasets: [{
+                            label: 'Unidades en inventario',
+                            data: stockProductos,
+                            backgroundColor: obtenerCssColor('--verde-premium', PALETA.verdePremium),
+                            borderColor: obtenerCssColor('--verde-bosque', PALETA.verdeBosque),
+                            borderWidth: 1,
+                            borderRadius: 4,
+                            maxBarThickness: 72
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                    }
+                },
+                'home-stock-fallback',
+                `Inventario actual: ${resumenProductos}`
+            );
+            return;
+        }
+
+        if (catCard) catCard.hidden = false;
+        if (chartsGrid) chartsGrid.classList.remove('charts-grid-single');
+        if (stockTitleEl) stockTitleEl.textContent = 'Inventario por categoría';
+        if (stockSubtitleEl) stockSubtitleEl.textContent = 'Unidades totales disponibles para envío inmediato.';
 
         const resumenTexto = etiquetas.map((c, i) => `${c}: ${conteos[i]} prod. (${stocks[i]} uds.)`).join(' · ');
 

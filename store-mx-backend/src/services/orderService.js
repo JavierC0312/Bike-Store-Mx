@@ -27,4 +27,8 @@ const changeOrderStatus = async (orderId, newStatus, trackingCode) => {
     return await orderRepository.updateOrderStatus(orderId, newStatus, trackingCode);
 };
 
-module.exports = { checkoutCart, fetchMyOrders, fetchAllOrders, changeOrderStatus };
+const cancelMyOrder = async (userId, orderId) => {
+    return await orderRepository.cancelUserOrder(userId, orderId);
+};
+
+module.exports = { checkoutCart, fetchMyOrders, fetchAllOrders, changeOrderStatus, cancelMyOrder };

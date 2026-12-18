@@ -9,6 +9,7 @@
     const CLAVE_CARRITO_INVITADO = 'storemx_cart_guest';
     let cantidadCarritoEnMemoria = null;
     let dropdownListenersRegistrados = false;
+    let focusTrapRegistrado = false;
 
     const resolverRuta = (archivo) => {
         const auth = obtenerAuth();
@@ -226,6 +227,49 @@
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') {
                 cerrarTodosDropdownsCuenta();
+            }
+        });
+    };
+
+    const registrarFocusTrapModales = () => {
+        if (focusTrapRegistrado || typeof document.addEventListener !== 'function') return;
+        focusTrapRegistrado = true;
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Tab' || typeof document.querySelectorAll !== 'function') return;
+
+            const modales = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]'))
+                .filter((dlg) => !dlg.hidden && !dlg.closest('[hidden]'));
+            if (modales.length === 0) return;
+
+            const modalActivo = modales[modales.length - 1];
+            const enfocables = Array.from(
+                modalActivo.querySelectorAll(
+                    'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                )
+            ).filter((el) => !el.hidden && !el.closest('[hidden]') && el.offsetParent !== null);
+
+            if (enfocables.length === 0) {
+                event.preventDefault();
+                modalActivo.focus();
+                return;
+            }
+
+            const primero = enfocables[0];
+            const ultimo = enfocables[enfocables.length - 1];
+
+            if (!modalActivo.contains(document.activeElement)) {
+                event.preventDefault();
+                (event.shiftKey ? ultimo : primero).focus();
+                return;
+            }
+
+            if (event.shiftKey && (document.activeElement === primero || document.activeElement === modalActivo)) {
+                event.preventDefault();
+                ultimo.focus();
+            } else if (!event.shiftKey && document.activeElement === ultimo) {
+                event.preventDefault();
+                primero.focus();
             }
         });
     };
@@ -549,6 +593,7 @@
     };
 
     const inicializarLayout = (opciones = {}) => {
+        registrarFocusTrapModales();
         const navbarEl = document.getElementById('app-navbar') ||
             document.querySelector('[data-storemx-navbar]');
         const footerEl = document.getElementById('app-footer') ||

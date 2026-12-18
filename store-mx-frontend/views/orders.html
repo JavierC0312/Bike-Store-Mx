@@ -4,7 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Historial y seguimiento de pedidos realizados en Bike Store MX.">
+    <meta property="og:site_name" content="Bike Store MX">
+    <meta property="og:locale" content="es_MX">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Mis Pedidos | Bike Store MX">
+    <meta property="og:description" content="Historial y seguimiento de pedidos realizados en Bike Store MX.">
+    <meta property="og:image" content="https://bikestoremx.com/assets/img/hero-bike.webp">
     <title>Mis Pedidos | Bike Store MX</title>
+    <link rel="icon" type="image/webp" href="../assets/img/logo-bike-store-mx.webp">
+    <link rel="canonical" href="https://bikestoremx.com/views/orders.html">
     <link rel="stylesheet" href="../css/theme.css">
 </head>
 <body data-page="orders.html">
@@ -97,6 +105,8 @@
                 </button>
             </header>
 
+            <div id="order-modal-timeline" class="order-modal-timeline"></div>
+
             <div id="order-modal-info" class="checkout-success-details"></div>
 
             <section aria-labelledby="order-modal-items-title">
@@ -118,6 +128,31 @@
                     <strong id="order-modal-total">$0.00</strong>
                 </div>
             </section>
+        </div>
+    </div>
+
+    <!-- Modal: Confirmar cancelación de pedido -->
+    <div id="order-cancel-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="order-cancel-modal"
+            class="confirm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="order-cancel-modal-title"
+            tabindex="-1"
+        >
+            <h2 id="order-cancel-modal-title" class="confirm-modal-title">¿Cancelar pedido?</h2>
+            <p id="order-cancel-text" class="confirm-modal-text">
+                Esta acción cancelará tu pedido pendiente y devolverá los productos al inventario.
+            </p>
+            <div class="confirm-modal-actions">
+                <button type="button" id="btn-order-cancel-abort" class="btn-confirm-cancel">
+                    Conservar pedido
+                </button>
+                <button type="button" id="btn-order-cancel-confirm" class="btn-confirm-danger">
+                    Sí, cancelar pedido
+                </button>
+            </div>
         </div>
     </div>
 

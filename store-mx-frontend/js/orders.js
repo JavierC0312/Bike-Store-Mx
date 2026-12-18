@@ -33,9 +33,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const modalStatusEl = document.getElementById('order-modal-status');
     const modalTitleEl = document.getElementById('order-modal-title');
     const modalMetaEl = document.getElementById('order-modal-meta');
+    const modalTimelineEl = document.getElementById('order-modal-timeline');
     const modalInfoEl = document.getElementById('order-modal-info');
     const modalItemsBodyEl = document.getElementById('order-modal-items-body');
     const modalTotalEl = document.getElementById('order-modal-total');
+
+    const cancelModalBackdrop = document.getElementById('order-cancel-modal-backdrop');
+    const cancelModalEl = document.getElementById('order-cancel-modal');
+    const cancelModalTextEl = document.getElementById('order-cancel-text');
+    const cancelAbortBtn = document.getElementById('btn-order-cancel-abort');
+    const cancelConfirmBtn = document.getElementById('btn-order-cancel-confirm');
 
     const formateadorPrecio = new Intl.NumberFormat('es-MX', {
         style: 'currency',
@@ -64,7 +71,68 @@ document.addEventListener('DOMContentLoaded', () => {
     let pedidos = [];
     let paginaActual = 1;
     let filtroActivo = 'todos';
+    let pedidoParaCancelar = null;
     let ultimoElementoEnfocado = null;
+
+    const PASOS_TIMELINE = [
+        { clave: 'pendiente', etiqueta: 'Pendiente' },
+        { clave: 'confirmado', etiqueta: 'Confirmado' },
+        { clave: 'preparacion', etiqueta: 'Preparación' },
+        { clave: 'enviado', etiqueta: 'Enviado' },
+        { clave: 'entregado', etiqueta: 'Entregado' }
+    ];
+
+    const ESTADOS_PAGO = {
+        pendiente: 'Pendiente',
+        completado: 'Completado',
+        pagado: 'Pagado',
+        fallido: 'Fallido',
+        cancelado: 'Cancelado'
+    };
+
+    const normalizarIndiceTimeline = (status) => {
+        const clave = String(status || 'pendiente').toLowerCase().trim();
+        if (clave === 'cancelado') return -1;
+        if (clave === 'pagado') return 1;
+        if (clave === 'preparando') return 2;
+        const idx = PASOS_TIMELINE.findIndex((p) => p.clave === clave);
+        return idx >= 0 ? idx : 0;
+    };
+
+    const crearTimelinePedido = (status) => {
+        const indiceActivo = normalizarIndiceTimeline(status);
+        if (indiceActivo === -1) {
+            const box = document.createElement('div');
+            box.className = 'order-timeline-cancelled';
+            box.textContent = 'Pedido cancelado';
+            return box;
+        }
+
+        const lista = document.createElement('ol');
+        lista.className = 'order-timeline';
+        lista.setAttribute('aria-label', 'Progreso del pedido');
+
+        PASOS_TIMELINE.forEach((paso, idx) => {
+            const li = document.createElement('li');
+            li.className = 'order-timeline-step';
+            if (idx < indiceActivo) li.classList.add('is-done');
+            if (idx === indiceActivo) li.classList.add('is-active');
+
+            const dot = document.createElement('span');
+            dot.className = 'order-timeline-dot';
+            dot.setAttribute('aria-hidden', 'true');
+            dot.textContent = idx < indiceActivo ? '✓' : String(idx + 1);
+
+            const label = document.createElement('span');
+            label.className = 'order-timeline-label';
+            label.textContent = paso.etiqueta;
+
+            li.append(dot, label);
+            lista.appendChild(li);
+        });
+
+        return lista;
+    };
 
     const limpiarBanner = () => {
         feedbackEl.className = 'alert-banner';
@@ -97,21 +165,27 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const obtenerMetodoPago = (order) => {
+        const pago = Array.isArray(order?.payments) ? order.payments[0] : order?.payment;
         const raw =
-            order?.payments?.[0]?.provider ||
-            order?.payment?.provider ||
+            pago?.provider ||
             order?.payment_method ||
             order?.provider;
-        if (!raw) return 'Por confirmar / pasarela';
+        if (!raw) return 'Por confirmar';
         const clave = String(raw).toLowerCase().trim();
-        return PASARELAS[clave] || String(raw);
+        const nombrePasarela = PASARELAS[clave] || String(raw);
+        if (pago?.status) {
+            const claveEstado = String(pago.status).toLowerCase().trim();
+            const etiquetaEstado = ESTADOS_PAGO[claveEstado] || pago.status;
+            return `${nombrePasarela} · ${etiquetaEstado}`;
+        }
+        return nombrePasarela;
     };
 
     const formatearDireccion = (order) => {
         const dir = order?.shipping_address;
-        if (!dir) return 'Registrada en tu pedido';
-        if (typeof dir === 'string') return dir;
-        if (typeof dir !== 'object') return 'Registrada en tu pedido';
+        if (!dir) return 'Sin dirección capturada';
+        if (typeof dir === 'string') return dir.trim() || 'Sin dirección capturada';
+        if (typeof dir !== 'object') return 'Sin dirección capturada';
 
         const partes = [
             [dir.calle, dir.numero].filter(Boolean).join(' '),
@@ -121,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
             dir.cp ? `CP ${dir.cp}` : ''
         ].filter(Boolean);
 
-        return partes.length > 0 ? partes.join(', ') : 'Registrada en tu pedido';
+        return partes.length > 0 ? partes.join(', ') : 'Sin dirección capturada';
     };
 
     const obtenerResumenArticulos = (order) => {
@@ -177,6 +251,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const fechaSpan = document.createElement('span');
         fechaSpan.textContent = `Realizado el ${formatearFecha(order.created_at)}`;
         modalMetaEl.replaceChildren(fechaSpan);
+
+        if (modalTimelineEl) {
+            modalTimelineEl.replaceChildren(crearTimelinePedido(order.status));
+        }
 
         const detalles = [
             crearDetalleModal('Método de pago', obtenerMetodoPago(order)),
@@ -244,11 +322,38 @@ document.addEventListener('DOMContentLoaded', () => {
         ultimoElementoEnfocado = null;
     };
 
+    const abrirConfirmacionCancelacion = (order, botonOrigen) => {
+        if (!cancelModalBackdrop || !cancelModalEl) return;
+        pedidoParaCancelar = order;
+        ultimoElementoEnfocado = botonOrigen || document.activeElement;
+        if (cancelModalTextEl) {
+            cancelModalTextEl.textContent =
+                `¿Confirmas cancelar el pedido #${order.id}? Los artículos reservados regresarán al inventario.`;
+        }
+        cancelModalBackdrop.hidden = false;
+        document.body.classList.add('modal-open');
+        cancelModalEl.focus();
+    };
+
+    const cerrarConfirmacionCancelacion = () => {
+        if (!cancelModalBackdrop || cancelModalBackdrop.hidden) return;
+        cancelModalBackdrop.hidden = true;
+        pedidoParaCancelar = null;
+        if (modalBackdrop.hidden) {
+            document.body.classList.remove('modal-open');
+        }
+        if (ultimoElementoEnfocado && typeof ultimoElementoEnfocado.focus === 'function') {
+            ultimoElementoEnfocado.focus();
+        }
+        ultimoElementoEnfocado = null;
+    };
+
     const crearTarjetaPedido = (order) => {
         const card = document.createElement('article');
         card.className = 'order-card';
 
         const infoEstado = obtenerInfoEstado(order.status);
+        const esPendiente = String(order.status || '').toLowerCase().trim() === 'pendiente';
 
         const header = document.createElement('header');
         header.className = 'order-card-header';
@@ -270,6 +375,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         header.append(titleWrap, badge);
 
+        const timelineEl = crearTimelinePedido(order.status);
+
         const grid = document.createElement('div');
         grid.className = 'order-card-grid';
         grid.append(
@@ -286,14 +393,27 @@ document.addEventListener('DOMContentLoaded', () => {
         total.className = 'order-card-total';
         total.textContent = `Total: ${formateadorPrecio.format(Number(order.total_amount) || 0)}`;
 
+        const acciones = document.createElement('div');
+        acciones.className = 'order-card-actions';
+
+        if (esPendiente) {
+            const cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'order-cancel-btn';
+            cancelBtn.textContent = 'Cancelar pedido';
+            cancelBtn.addEventListener('click', () => abrirConfirmacionCancelacion(order, cancelBtn));
+            acciones.appendChild(cancelBtn);
+        }
+
         const detailBtn = document.createElement('button');
         detailBtn.type = 'button';
         detailBtn.className = 'order-detail-btn';
         detailBtn.textContent = 'Ver detalle';
         detailBtn.addEventListener('click', () => abrirDetallePedido(order, detailBtn));
+        acciones.appendChild(detailBtn);
 
-        footer.append(total, detailBtn);
-        card.append(header, grid, footer);
+        footer.append(total, acciones);
+        card.append(header, timelineEl, grid, footer);
         return card;
     };
 
@@ -421,8 +541,54 @@ document.addEventListener('DOMContentLoaded', () => {
             cerrarModal();
         }
     });
+    if (cancelAbortBtn) {
+        cancelAbortBtn.addEventListener('click', cerrarConfirmacionCancelacion);
+    }
+    if (cancelModalBackdrop) {
+        cancelModalBackdrop.addEventListener('click', (event) => {
+            if (event.target === cancelModalBackdrop) {
+                cerrarConfirmacionCancelacion();
+            }
+        });
+    }
+    if (cancelConfirmBtn) {
+        cancelConfirmBtn.addEventListener('click', async () => {
+            if (!pedidoParaCancelar) return;
+            const objetivo = pedidoParaCancelar;
+            const textoPrevio = cancelConfirmBtn.textContent;
+            cancelConfirmBtn.disabled = true;
+            cancelConfirmBtn.textContent = 'Cancelando...';
+            limpiarBanner();
+
+            try {
+                const res = await API.patch(`/orders/${encodeURIComponent(objetivo.id)}/cancel`, {});
+                cerrarConfirmacionCancelacion();
+                const mensaje = res?.message || `Pedido #${objetivo.id} cancelado correctamente.`;
+                mostrarBanner(mensaje, 'success');
+                if (UI && typeof UI.mostrarToast === 'function') {
+                    UI.mostrarToast(mensaje, 'success');
+                }
+                await cargarPedidos();
+            } catch (error) {
+                cerrarConfirmacionCancelacion();
+                const mensaje = error?.message || 'No se pudo cancelar el pedido.';
+                mostrarBanner(mensaje, 'error');
+                if (UI && typeof UI.mostrarToast === 'function') {
+                    UI.mostrarToast(mensaje, 'error');
+                }
+            } finally {
+                cancelConfirmBtn.disabled = false;
+                cancelConfirmBtn.textContent = textoPrevio;
+            }
+        });
+    }
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !modalBackdrop.hidden) {
+        if (event.key !== 'Escape') return;
+        if (cancelModalBackdrop && !cancelModalBackdrop.hidden) {
+            cerrarConfirmacionCancelacion();
+            return;
+        }
+        if (!modalBackdrop.hidden) {
             cerrarModal();
         }
     });

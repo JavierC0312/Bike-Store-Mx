@@ -47,4 +47,14 @@ const updateStatus = async (req, res) => {
     }
 };
 
-module.exports = { createOrder, getMyOrders, getAllOrders, updateStatus };
+const cancelOrder = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const updated = await orderService.cancelMyOrder(req.user.id, id);
+        res.status(200).json({ status: 'success', message: 'Pedido cancelado correctamente.', data: updated });
+    } catch (error) {
+        res.status(error.statusCode || 400).json({ status: 'error', message: error.message });
+    }
+};
+
+module.exports = { createOrder, getMyOrders, getAllOrders, updateStatus, cancelOrder };

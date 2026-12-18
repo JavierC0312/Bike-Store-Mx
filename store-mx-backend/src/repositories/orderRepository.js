@@ -61,11 +61,80 @@ const processCheckout = async (userId, shippingAddress) => {
 const getUserOrders = async (userId) => {
     const { data, error } = await supabase
         .from('orders')
-        .select('id, status, total_amount, tracking_code, created_at, order_items(quantity, products(name))')
+        .select('id, status, total_amount, tracking_code, shipping_address, created_at, order_items(quantity, price_at_purchase, products(name)), payments(provider, status)')
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
-    if (error) throw new Error('Error al obtener el historial de pedidos.');
-    return data;
+
+    if (!error) return Array.isArray(data) ? data : [];
+
+    // Fallback seguro si PostgREST no expone la relación inversa de payments
+    const { data: fallbackData, error: fallbackError } = await supabase
+        .from('orders')
+        .select('id, status, total_amount, tracking_code, shipping_address, created_at, order_items(quantity, price_at_purchase, products(name))')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+
+    if (fallbackError) throw new Error('Error al obtener el historial de pedidos.');
+    return Array.isArray(fallbackData) ? fallbackData : [];
+};
+
+// Cancelar pedido pendiente del cliente y restaurar inventario
+const cancelUserOrder = async (userId, orderId) => {
+    const crearErrorRepo = (mensaje, statusCode = 400) => {
+        const err = new Error(mensaje);
+        err.statusCode = statusCode;
+        return err;
+    };
+
+    const { data: existing, error: errFind } = await supabase
+        .from('orders')
+        .select('id, user_id, status, order_items(product_id, quantity)')
+        .eq('id', orderId)
+        .eq('user_id', userId)
+        .maybeSingle();
+
+    if (errFind || !existing) {
+        throw crearErrorRepo('Pedido no encontrado.', 404);
+    }
+
+    const estadoActual = String(existing.status || '').toLowerCase().trim();
+    if (estadoActual !== 'pendiente') {
+        throw crearErrorRepo('Solo puedes cancelar pedidos en estado pendiente.', 400);
+    }
+
+    const { data: updated, error: errUpdate } = await supabase
+        .from('orders')
+        .update({ status: 'cancelado' })
+        .eq('id', orderId)
+        .eq('user_id', userId)
+        .select()
+        .single();
+
+    if (errUpdate || !updated) {
+        throw crearErrorRepo('No se pudo cancelar el pedido.', 400);
+    }
+
+    const items = Array.isArray(existing.order_items) ? existing.order_items : [];
+    for (const item of items) {
+        const qty = Math.max(0, Number(item?.quantity) || 0);
+        if (!item?.product_id || qty <= 0) continue;
+
+        const { data: prod } = await supabase
+            .from('products')
+            .select('stock')
+            .eq('id', item.product_id)
+            .maybeSingle();
+
+        if (prod && prod.stock !== undefined && prod.stock !== null) {
+            const restoredStock = Math.max(0, (Number(prod.stock) || 0) + qty);
+            await supabase
+                .from('products')
+                .update({ stock: restoredStock })
+                .eq('id', item.product_id);
+        }
+    }
+
+    return updated;
 };
 
 // Obtener todos los pedidos para supervisión (Vendedor/Admin)
@@ -103,4 +172,4 @@ const updateOrderStatus = async (orderId, newStatus, trackingCode = null) => {
     return data;
 };
 
-module.exports = { processCheckout, getUserOrders, getAllOrders, updateOrderStatus };
+module.exports = { processCheckout, getUserOrders, cancelUserOrder, getAllOrders, updateOrderStatus };

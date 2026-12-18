@@ -4,7 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Panel Administrativo Bike Store MX: gestión de usuarios, roles, productos, blog, tickets y pedidos.">
+    <meta property="og:site_name" content="Bike Store MX">
+    <meta property="og:locale" content="es_MX">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Panel Administrativo | Bike Store MX">
+    <meta property="og:description" content="Panel Administrativo Bike Store MX: gestión de usuarios, roles, productos, blog, tickets y pedidos.">
+    <meta property="og:image" content="https://bikestoremx.com/assets/img/hero-bike.webp">
     <title>Panel Administrativo | Bike Store MX</title>
+    <link rel="icon" type="image/webp" href="../assets/img/logo-bike-store-mx.webp">
+    <link rel="canonical" href="https://bikestoremx.com/views/admin.html">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
     <link rel="stylesheet" href="../css/theme.css">
 </head>
@@ -810,14 +818,24 @@
                     <h2 id="admin-ticket-modal-title" class="blog-modal-title"></h2>
                     <div id="admin-ticket-modal-meta" class="blog-modal-meta"></div>
                 </div>
-                <button
-                    type="button"
-                    id="admin-ticket-modal-close"
-                    class="blog-modal-close"
-                    aria-label="Cerrar conversación"
-                >
-                    ×
-                </button>
+                <div class="chat-modal-actions">
+                    <button
+                        type="button"
+                        id="btn-admin-chat-refresh"
+                        class="chat-refresh-btn"
+                        aria-label="Actualizar mensajes del ticket"
+                    >
+                        Actualizar
+                    </button>
+                    <button
+                        type="button"
+                        id="admin-ticket-modal-close"
+                        class="blog-modal-close"
+                        aria-label="Cerrar conversación"
+                    >
+                        ×
+                    </button>
+                </div>
             </header>
 
             <div class="ticket-status-bar">

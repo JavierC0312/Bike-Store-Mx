@@ -501,13 +501,85 @@ document.addEventListener('DOMContentLoaded', () => {
         relatedSectionEl.hidden = false;
     };
 
+    const actualizarMetaTag = (selector, attr, valor) => {
+        const el = document.querySelector(selector);
+        if (el && valor) {
+            el.setAttribute(attr, String(valor));
+        }
+    };
+
+    const actualizarSeoProducto = (producto, categoriaNombre, resenas = []) => {
+        if (!producto) return;
+        const titulo = `${producto.name || 'Producto'} | Bike Store MX`;
+        const descripcion = (producto.description && String(producto.description).trim()) ||
+            `${producto.name || 'Producto'} de ${producto.brand || 'Bike Store MX'} en categoría ${categoriaNombre}.`;
+
+        document.title = titulo;
+        actualizarMetaTag('meta[name="description"]', 'content', descripcion);
+        actualizarMetaTag('meta[property="og:title"]', 'content', titulo);
+        actualizarMetaTag('meta[property="og:description"]', 'content', descripcion);
+        actualizarMetaTag('link[rel="canonical"]', 'href', window.location.href);
+
+        const imagenFallback = UI && typeof UI.obtenerImagenPorCategoria === 'function'
+            ? UI.obtenerImagenPorCategoria(categoriaNombre)
+            : '../assets/img/hero-bike.webp';
+        let imagenAbsoluta = imagenFallback;
+        try {
+            imagenAbsoluta = new URL((producto.image_url || '').trim() || imagenFallback, window.location.href).href;
+        } catch {
+            imagenAbsoluta = imagenFallback;
+        }
+
+        const stockNum = Math.max(0, Number(producto.stock) || 0);
+        const schema = {
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name: producto.name || 'Producto Bike Store MX',
+            sku: producto.sku || String(producto.id || ''),
+            description: descripcion,
+            image: [imagenAbsoluta],
+            brand: {
+                '@type': 'Brand',
+                name: producto.brand || 'Bike Store MX'
+            },
+            category: categoriaNombre,
+            offers: {
+                '@type': 'Offer',
+                priceCurrency: 'MXN',
+                price: Number(producto.price) || 0,
+                availability: stockNum > 0
+                    ? 'https://schema.org/InStock'
+                    : 'https://schema.org/OutOfStock',
+                url: window.location.href
+            }
+        };
+
+        if (Array.isArray(resenas) && resenas.length > 0) {
+            const suma = resenas.reduce((acc, r) => acc + (Number(r.rating) || 0), 0);
+            schema.aggregateRating = {
+                '@type': 'AggregateRating',
+                ratingValue: Number((suma / resenas.length).toFixed(1)),
+                reviewCount: resenas.length
+            };
+        }
+
+        let scriptJsonLd = document.getElementById('product-jsonld');
+        if (!scriptJsonLd) {
+            scriptJsonLd = document.createElement('script');
+            scriptJsonLd.id = 'product-jsonld';
+            scriptJsonLd.type = 'application/ld+json';
+            document.head.appendChild(scriptJsonLd);
+        }
+        scriptJsonLd.textContent = JSON.stringify(schema);
+    };
+
     const renderizarProducto = (producto) => {
         productoActual = producto;
         const stock = obtenerStockDisponible();
         const disponible = stock > 0;
         const categoriaNombre = producto?.categories?.name || producto?.category_name || 'Catálogo';
 
-        document.title = `${producto.name || 'Producto'} | Bike Store MX`;
+        actualizarSeoProducto(producto, categoriaNombre, resenasActuales);
 
         if (breadcrumbCategoryEl) {
             breadcrumbCategoryEl.textContent = categoriaNombre;
@@ -661,6 +733,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         renderizarResenas();
         actualizarFormularioResena();
+        const categoriaNombre = producto?.categories?.name || producto?.category_name || 'Catálogo';
+        actualizarSeoProducto(producto, categoriaNombre, resenasActuales);
     };
 
     const cargarDetalle = async () => {
@@ -846,6 +920,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             resenasActuales.unshift(nuevaResena);
             renderizarResenas();
+            if (productoActual) {
+                const catNombre = productoActual?.categories?.name || productoActual?.category_name || 'Catálogo';
+                actualizarSeoProducto(productoActual, catNombre, resenasActuales);
+            }
             reviewFormEl.reset();
             mostrarBanner(reviewFeedbackEl, res?.message || '¡Gracias! Tu reseña fue publicada.', 'success');
             notificar('Reseña publicada correctamente.', 'success');

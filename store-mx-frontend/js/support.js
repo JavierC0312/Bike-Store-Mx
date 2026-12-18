@@ -41,6 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const modalBackdrop = document.getElementById('ticket-modal-backdrop');
     const modalEl = document.getElementById('ticket-modal');
+    const chatRefreshBtn = document.getElementById('btn-support-chat-refresh');
     const modalCloseBtn = document.getElementById('ticket-modal-close');
     const modalStatusEl = document.getElementById('ticket-modal-status');
     const modalTitleEl = document.getElementById('ticket-modal-title');
@@ -98,6 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let filtroActivo = 'todos';
     let ticketActivo = null;
     let mensajesActivos = [];
+    let chatPollingTimer = null;
     let ultimoElementoEnfocado = null;
 
     const notificar = (mensaje, tipo = 'info') => {
@@ -256,23 +258,55 @@ document.addEventListener('DOMContentLoaded', () => {
         chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
     };
 
-    const cargarConversacion = async (ticketId) => {
-        chatLoadingEl.hidden = false;
-        chatMessagesEl.replaceChildren();
-        mensajesActivos = [];
+    const obtenerFirmaMensajes = (lista = []) => {
+        if (!Array.isArray(lista) || lista.length === 0) return '0';
+        const ultimo = lista[lista.length - 1];
+        return `${lista.length}:${ultimo?.id || ''}:${ultimo?.created_at || ''}`;
+    };
+
+    const detenerPollingChat = () => {
+        if (chatPollingTimer) {
+            window.clearInterval(chatPollingTimer);
+            chatPollingTimer = null;
+        }
+    };
+
+    const cargarConversacion = async (ticketId, { silencioso = false } = {}) => {
+        if (!silencioso) {
+            chatLoadingEl.hidden = false;
+            chatMessagesEl.replaceChildren();
+            mensajesActivos = [];
+        }
+
+        const firmaPrevia = obtenerFirmaMensajes(mensajesActivos);
 
         try {
             const res = await API.get(`/tickets/${encodeURIComponent(ticketId)}/messages`);
-            mensajesActivos = Array.isArray(res?.data) ? res.data : [];
-            renderizarMensajesChat();
+            const nuevos = Array.isArray(res?.data) ? res.data : [];
+            if (!silencioso || obtenerFirmaMensajes(nuevos) !== firmaPrevia) {
+                mensajesActivos = nuevos;
+                renderizarMensajesChat();
+            }
         } catch (error) {
-            const errEl = document.createElement('p');
-            errEl.className = 'review-empty';
-            errEl.textContent = error.message || 'No se pudieron cargar los mensajes del ticket.';
-            chatMessagesEl.replaceChildren(errEl);
+            if (!silencioso) {
+                const errEl = document.createElement('p');
+                errEl.className = 'review-empty';
+                errEl.textContent = error.message || 'No se pudieron cargar los mensajes del ticket.';
+                chatMessagesEl.replaceChildren(errEl);
+            }
         } finally {
-            chatLoadingEl.hidden = true;
+            if (!silencioso) {
+                chatLoadingEl.hidden = true;
+            }
         }
+    };
+
+    const iniciarPollingChat = (ticketId) => {
+        detenerPollingChat();
+        chatPollingTimer = window.setInterval(() => {
+            if (!ticketActivo || modalBackdrop.hidden || document.hidden) return;
+            cargarConversacion(ticketId, { silencioso: true });
+        }, 15000);
     };
 
     const abrirTicketModal = async (ticket, botonOrigen) => {
@@ -302,10 +336,12 @@ document.addEventListener('DOMContentLoaded', () => {
         modalEl.focus();
 
         await cargarConversacion(ticket.id);
+        iniciarPollingChat(ticket.id);
     };
 
     const cerrarModal = () => {
         if (modalBackdrop.hidden) return;
+        detenerPollingChat();
         modalBackdrop.hidden = true;
         document.body.classList.remove('modal-open');
         ticketActivo = null;
@@ -652,7 +688,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     showAllTicketsBtn.addEventListener('click', () => aplicarFiltro('todos'));
 
+    if (chatRefreshBtn) {
+        chatRefreshBtn.addEventListener('click', async () => {
+            if (!ticketActivo) return;
+            chatRefreshBtn.disabled = true;
+            await cargarConversacion(ticketActivo.id, { silencioso: true });
+            chatRefreshBtn.disabled = false;
+            notificar('Conversación actualizada.', 'info');
+        });
+    }
     modalCloseBtn.addEventListener('click', cerrarModal);
+    window.addEventListener('beforeunload', detenerPollingChat);
     modalBackdrop.addEventListener('click', (event) => {
         if (event.target === modalBackdrop) {
             cerrarModal();

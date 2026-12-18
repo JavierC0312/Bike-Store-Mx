@@ -4,7 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Centro de Soporte Bike Store MX: abre tickets y da seguimiento en chat con nuestro equipo.">
+    <meta property="og:site_name" content="Bike Store MX">
+    <meta property="og:locale" content="es_MX">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Centro de Soporte | Bike Store MX">
+    <meta property="og:description" content="Centro de Soporte Bike Store MX: abre tickets y da seguimiento en chat con nuestro equipo.">
+    <meta property="og:image" content="https://bikestoremx.com/assets/img/banner-taller.jpg">
     <title>Centro de Soporte | Bike Store MX</title>
+    <link rel="icon" type="image/webp" href="../assets/img/logo-bike-store-mx.webp">
+    <link rel="canonical" href="https://bikestoremx.com/views/support.html">
     <link rel="stylesheet" href="../css/theme.css">
 </head>
 <body data-page="support.html">
@@ -194,14 +202,24 @@
                     <h2 id="ticket-modal-title" class="blog-modal-title"></h2>
                     <div id="ticket-modal-meta" class="blog-modal-meta"></div>
                 </div>
-                <button
-                    type="button"
-                    id="ticket-modal-close"
-                    class="blog-modal-close"
-                    aria-label="Cerrar conversación del ticket"
-                >
-                    ×
-                </button>
+                <div class="chat-modal-actions">
+                    <button
+                        type="button"
+                        id="btn-support-chat-refresh"
+                        class="chat-refresh-btn"
+                        aria-label="Actualizar mensajes del ticket"
+                    >
+                        Actualizar
+                    </button>
+                    <button
+                        type="button"
+                        id="ticket-modal-close"
+                        class="blog-modal-close"
+                        aria-label="Cerrar conversación del ticket"
+                    >
+                        ×
+                    </button>
+                </div>
             </header>
 
             <div id="ticket-chat-loading" class="catalog-loading" hidden>

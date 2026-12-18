@@ -1,7 +1,7 @@
 // Bike Store MX-frontend/js/auth.js
 
 const RUTA_DESTINO_POR_DEFECTO = 'catalog.html';
-const RETRASO_REDIRECCION_MS = 1000;
+const RETRASO_REDIRECCION_MS = 450;
 
 document.addEventListener('DOMContentLoaded', () => {
     const authHelper = window.StoreMX?.Auth;
@@ -236,8 +236,17 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.form-control').forEach((campo) => {
         campo.addEventListener('input', () => {
             campo.classList.remove('is-invalid');
+            campo.removeAttribute('aria-invalid');
         });
     });
+
+    if (registerLegalCheck) {
+        registerLegalCheck.addEventListener('change', () => {
+            if (registerLegalCheck.checked) {
+                registerLegalCheck.removeAttribute('aria-invalid');
+            }
+        });
+    }
 
     // Alternar visibilidad de contraseñas
     document.querySelectorAll('.btn-toggle-password').forEach((boton) => {
@@ -479,11 +488,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const email = forgotEmailInput.value.trim();
             forgotEmailInput.classList.remove('is-invalid');
+            forgotEmailInput.removeAttribute('aria-invalid');
             forgotFeedbackEl.className = 'alert-banner';
             forgotFeedbackEl.textContent = '';
 
             if (!email || !esCorreoValido(email)) {
                 forgotEmailInput.classList.add('is-invalid');
+                forgotEmailInput.setAttribute('aria-invalid', 'true');
                 forgotEmailInput.focus();
                 forgotFeedbackEl.className = 'alert-banner is-visible alert-error';
                 forgotFeedbackEl.textContent = 'Ingresa un correo electrónico válido.';
