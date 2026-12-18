@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const subtotalEl = document.getElementById('cart-subtotal');
     const shippingEl = document.getElementById('cart-shipping');
     const totalEl = document.getElementById('cart-total');
+    const shippingBarEl = document.getElementById('cart-shipping-bar');
     const shippingNoteEl = document.getElementById('cart-shipping-note');
     const actionBtn = document.getElementById('btn-cart-action');
 
@@ -188,6 +189,11 @@ document.addEventListener('DOMContentLoaded', () => {
         shippingEl.textContent = envio === 0 ? 'Gratis' : formateadorPrecio.format(envio);
         totalEl.textContent = formateadorPrecio.format(total);
         window.dispatchEvent(new CustomEvent('storemx:cart-updated', { detail: { cantidad: totalPiezas } }));
+
+        if (shippingBarEl) {
+            shippingBarEl.max = UMBRAL_ENVIO_GRATIS;
+            shippingBarEl.value = Math.min(UMBRAL_ENVIO_GRATIS, Math.max(0, subtotal));
+        }
 
         if (subtotal > 0 && subtotal < UMBRAL_ENVIO_GRATIS) {
             const faltante = formateadorPrecio.format(UMBRAL_ENVIO_GRATIS - subtotal);

@@ -27,6 +27,21 @@
                 <a class="product-back-link" href="cart.html">← Volver al carrito</a>
             </nav>
 
+            <ol id="checkout-stepper" class="checkout-stepper" aria-label="Pasos del proceso de compra">
+                <li class="checkout-step is-active" data-step="1">
+                    <span class="checkout-step-num" aria-hidden="true">1</span>
+                    <span class="checkout-step-label">Envío</span>
+                </li>
+                <li class="checkout-step" data-step="2">
+                    <span class="checkout-step-num" aria-hidden="true">2</span>
+                    <span class="checkout-step-label">Pago</span>
+                </li>
+                <li class="checkout-step" data-step="3">
+                    <span class="checkout-step-num" aria-hidden="true">3</span>
+                    <span class="checkout-step-label">Confirmación</span>
+                </li>
+            </ol>
+
             <div id="checkout-feedback" class="alert-banner" role="status" aria-live="polite"></div>
 
             <div id="checkout-loading" class="catalog-loading" role="status" aria-live="polite">
@@ -255,6 +270,10 @@
                     </div>
 
                     <p id="checkout-shipping-note" class="cart-summary-note"></p>
+                    <div class="checkout-trust-box" role="note">
+                        <p><strong>Precios con IVA incluido.</strong> Factura CFDI disponible al confirmar tu pedido.</p>
+                        <p>Garantía directa de 12 meses y 30 días para cambios o devoluciones.</p>
+                    </div>
                     <a class="cart-continue-link" href="cart.html">Editar productos en el carrito</a>
                 </aside>
             </div>

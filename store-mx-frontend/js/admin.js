@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const roleBreakdownBody = document.getElementById('admin-role-breakdown-body');
     const categorySummaryBody = document.getElementById('admin-category-summary-body');
+    const lowStockListEl = document.getElementById('admin-low-stock-list');
 
     // Pestañas
     const tabButtons = Array.from(document.querySelectorAll('.panel-tab'));
@@ -53,6 +54,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const usersLoadingEl = document.getElementById('admin-users-loading');
     const usersTableWrap = document.getElementById('admin-users-table-wrap');
     const usersBody = document.getElementById('admin-users-body');
+    const usersEmptyEl = document.getElementById('admin-users-empty');
+    const clearUsersFilterBtn = document.getElementById('btn-clear-users-filter');
     const usersPaginationEl = document.getElementById('admin-users-pagination');
 
     // Modal crear / editar usuario
@@ -85,15 +88,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const cancelRoleBtn = document.getElementById('btn-cancel-role');
     const confirmRoleBtn = document.getElementById('btn-confirm-role');
 
-    // Productos
+    // Productos y Categorías
     const productSearchInput = document.getElementById('admin-product-search');
+    const refreshProductsBtn = document.getElementById('btn-refresh-products');
     const openProductModalBtn = document.getElementById('btn-open-product-modal');
     const productsCountEl = document.getElementById('admin-products-count');
     const productsFeedbackEl = document.getElementById('admin-products-feedback');
     const productsLoadingEl = document.getElementById('admin-products-loading');
     const productsTableWrap = document.getElementById('admin-products-table-wrap');
     const productsBody = document.getElementById('admin-products-body');
+    const productsEmptyEl = document.getElementById('admin-products-empty');
+    const clearProductsFilterBtn = document.getElementById('btn-clear-products-filter');
     const productsPaginationEl = document.getElementById('admin-products-pagination');
+    const catFormEl = document.getElementById('admin-categories-form');
+    const catNameInput = document.getElementById('cat-new-name');
+    const catAddBtn = document.getElementById('btn-add-category');
+    const catFeedbackEl = document.getElementById('admin-categories-feedback');
+    const catListEl = document.getElementById('admin-categories-list');
 
     // Modal nuevo / editar producto
     const productModalBackdrop = document.getElementById('admin-product-modal-backdrop');
@@ -115,6 +126,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const prodStockError = document.getElementById('prod-stock-error');
     const prodCategorySelect = document.getElementById('prod-category');
     const prodImageInput = document.getElementById('prod-image');
+    const prodImageFileInput = document.getElementById('prod-image-file');
+    const prodImagePreviewWrap = document.getElementById('prod-image-preview-wrap');
+    const prodImagePreviewImg = document.getElementById('prod-image-preview');
+    const clearProdImageBtn = document.getElementById('btn-clear-prod-image');
     const prodDescriptionInput = document.getElementById('prod-description');
     const saveProductBtn = document.getElementById('btn-save-product');
 
@@ -175,6 +190,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const blogPreviewTitle = document.getElementById('admin-blog-preview-title');
     const blogPreviewMeta = document.getElementById('admin-blog-preview-meta');
     const blogPreviewContent = document.getElementById('admin-blog-preview-content');
+    const blogPreviewEditBtn = document.getElementById('btn-blog-preview-edit');
+    const blogPreviewToggleBtn = document.getElementById('btn-blog-preview-toggle');
 
     // Modal confirmar cambio crítico de pedido
     const orderConfirmModalBackdrop = document.getElementById('admin-order-confirm-modal-backdrop');
@@ -185,6 +202,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Tickets y Pedidos
     const refreshTicketsBtn = document.getElementById('btn-admin-refresh-tickets');
+    const ticketSearchInput = document.getElementById('admin-ticket-search');
+    const ticketFilterBtns = Array.from(document.querySelectorAll('.admin-ticket-filter-btn'));
     const ticketsFeedbackEl = document.getElementById('admin-tickets-feedback');
     const ticketsListEl = document.getElementById('admin-tickets-list');
     const ticketsPaginationEl = document.getElementById('admin-tickets-pagination');
@@ -209,6 +228,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const ticketModalStatus = document.getElementById('admin-ticket-modal-status');
     const ticketModalTitle = document.getElementById('admin-ticket-modal-title');
     const ticketModalMeta = document.getElementById('admin-ticket-modal-meta');
+    const ticketStatusSelectEl = document.getElementById('admin-ticket-status-select');
+    const updateTicketStatusBtn = document.getElementById('btn-admin-update-ticket-status');
     const chatLoadingEl = document.getElementById('admin-chat-loading');
     const chatMessagesEl = document.getElementById('admin-chat-messages');
     const ticketClosedNotice = document.getElementById('admin-ticket-closed-notice');
@@ -264,11 +285,14 @@ document.addEventListener('DOMContentLoaded', () => {
     let usuarios = [];
     let paginaUsuarios = 1;
     let productos = [];
+    let categorias = [];
     let paginaProductos = 1;
     let postsBlog = [];
     let paginaBlogPendientes = 1;
     let paginaBlogAprobadas = 1;
+    let postPreviewActivo = null;
     let tickets = [];
+    let filtroTicketAdmin = 'todos';
     let paginaTickets = 1;
     let pedidosAdmin = [];
     let usuarioObjetivoRol = null;
@@ -477,6 +501,46 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
         categorySummaryBody.replaceChildren(fragCats);
+
+        if (lowStockListEl) {
+            const bajoStock = productos
+                .filter((p) => (Number(p.stock) || 0) <= 3)
+                .sort((a, b) => (Number(a.stock) || 0) - (Number(b.stock) || 0));
+
+            if (bajoStock.length === 0) {
+                const okEl = document.createElement('p');
+                okEl.className = 'review-empty';
+                okEl.textContent = 'Todos los productos cuentan con inventario saludable (> 3 unidades).';
+                lowStockListEl.replaceChildren(okEl);
+            } else {
+                const fragBajo = document.createDocumentFragment();
+                bajoStock.slice(0, 8).forEach((p) => {
+                    const item = document.createElement('div');
+                    item.className = 'admin-low-stock-item';
+
+                    const info = document.createElement('div');
+                    const nombre = document.createElement('strong');
+                    nombre.textContent = p.name || 'Producto';
+                    const detalle = document.createElement('span');
+                    detalle.className = 'admin-low-stock-meta';
+                    detalle.textContent = `SKU: ${p.sku || '—'} · ${Number(p.stock) || 0} en stock`;
+                    info.append(nombre, detalle);
+
+                    const editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.className = 'panel-action-btn';
+                    editBtn.textContent = 'Ajustar';
+                    editBtn.addEventListener('click', () => {
+                        cambiarPestana('products');
+                        abrirModalProducto(p, editBtn);
+                    });
+
+                    item.append(info, editBtn);
+                    fragBajo.appendChild(item);
+                });
+                lowStockListEl.replaceChildren(fragBajo);
+            }
+        }
     };
 
     // ================= USUARIOS Y ROLES =================
@@ -560,6 +624,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (filtrados.length === 0) {
             usersTableWrap.hidden = true;
             usersBody.replaceChildren();
+            if (usersEmptyEl) usersEmptyEl.hidden = false;
             if (usersPaginationEl) {
                 usersPaginationEl.hidden = true;
                 usersPaginationEl.replaceChildren();
@@ -567,6 +632,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        if (usersEmptyEl) usersEmptyEl.hidden = true;
         usersTableWrap.hidden = false;
         const paginado = UI && typeof UI.renderizarPaginacion === 'function'
             ? UI.renderizarPaginacion(usersPaginationEl, {
@@ -683,12 +749,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ================= PRODUCTOS Y CATEGORÍAS =================
     const sincronizarSelectorCategorias = () => {
+        const valorActual = prodCategorySelect.value;
         const opcionBase = document.createElement('option');
         opcionBase.value = '';
         opcionBase.textContent = 'Sin categoría asignada';
 
         const vistas = new Set();
         const opciones = [opcionBase];
+
+        categorias.forEach((cat) => {
+            if (!cat?.id || vistas.has(String(cat.id))) return;
+            vistas.add(String(cat.id));
+            const opt = document.createElement('option');
+            opt.value = String(cat.id);
+            opt.textContent = cat.name || `Categoría #${cat.id}`;
+            opciones.push(opt);
+        });
 
         productos.forEach((p) => {
             if (!p.category_id || vistas.has(String(p.category_id))) return;
@@ -700,11 +776,111 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         prodCategorySelect.replaceChildren(...opciones);
+        if (valorActual && vistas.has(String(valorActual))) {
+            prodCategorySelect.value = String(valorActual);
+        }
     };
+
+    const renderizarCategoriasAdmin = () => {
+        if (!catListEl) return;
+        if (categorias.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'review-empty';
+            empty.textContent = 'No hay categorías registradas todavía.';
+            catListEl.replaceChildren(empty);
+            return;
+        }
+
+        const frag = document.createDocumentFragment();
+        categorias.forEach((cat) => {
+            const chip = document.createElement('div');
+            chip.className = 'admin-category-chip';
+
+            const label = document.createElement('span');
+            label.textContent = `${cat.name} (#${cat.id})`;
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'admin-category-delete-btn';
+            delBtn.setAttribute('aria-label', `Eliminar categoría ${cat.name}`);
+            delBtn.textContent = '×';
+            delBtn.addEventListener('click', () => {
+                abrirModalEliminar(
+                    'Eliminar categoría',
+                    `¿Confirmas eliminar la categoría "${cat.name}"? Solo es posible si no tiene productos asignados.`,
+                    async () => {
+                        await API.delete(`/products/categories/${encodeURIComponent(cat.id)}`);
+                        notificar('Categoría eliminada correctamente.', 'success');
+                        await cargarCategorias();
+                    },
+                    delBtn
+                );
+            });
+
+            chip.append(label, delBtn);
+            frag.appendChild(chip);
+        });
+        catListEl.replaceChildren(frag);
+    };
+
+    const cargarCategorias = async () => {
+        try {
+            const res = await API.get('/products/categories', { conAuth: false });
+            categorias = Array.isArray(res?.data) ? res.data : [];
+        } catch {
+            categorias = [];
+        }
+        sincronizarSelectorCategorias();
+        renderizarCategoriasAdmin();
+    };
+
+    const actualizarPreviewImagenProducto = (urlCruda) => {
+        if (!prodImagePreviewWrap || !prodImagePreviewImg) return;
+        const url = String(urlCruda || '').trim();
+        if (!url) {
+            prodImagePreviewImg.removeAttribute('src');
+            prodImagePreviewWrap.hidden = true;
+            return;
+        }
+        prodImagePreviewImg.src = url;
+        prodImagePreviewWrap.hidden = false;
+    };
+
+    const optimizarImagenProducto = (archivo) => new Promise((resolve, reject) => {
+        if (!archivo || !/^image\/(png|jpeg|webp)$/i.test(archivo.type)) {
+            reject(new Error('Selecciona una imagen PNG, JPG o WEBP válida.'));
+            return;
+        }
+        if (archivo.size > 5 * 1024 * 1024) {
+            reject(new Error('La imagen supera el máximo permitido de 5 MB.'));
+            return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('No se pudo leer el archivo seleccionado.'));
+        reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('No se pudo procesar la imagen seleccionada.'));
+            img.onload = () => {
+                const maxAncho = 900;
+                const escala = img.width > maxAncho ? maxAncho / img.width : 1;
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(img.width * escala));
+                canvas.height = Math.max(1, Math.round(img.height * escala));
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL('image/jpeg', 0.8));
+            };
+            img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(archivo);
+    });
 
     const abrirModalProducto = (producto = null, botonOrigen = null) => {
         productoEnEdicion = producto;
         limpiarBanner(productFormFeedback);
+        if (prodImageFileInput) prodImageFileInput.value = '';
         [
             [prodSkuInput, prodSkuError],
             [prodBrandInput, prodBrandError],
@@ -723,6 +899,7 @@ document.addEventListener('DOMContentLoaded', () => {
             prodStockInput.value = producto.stock !== undefined && producto.stock !== null ? String(producto.stock) : '0';
             prodImageInput.value = producto.image_url || '';
             prodDescriptionInput.value = producto.description || '';
+            actualizarPreviewImagenProducto(producto.image_url || '');
 
             if (producto.category_id) {
                 const valorCat = String(producto.category_id);
@@ -741,6 +918,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (productModalTitle) productModalTitle.textContent = 'Registrar nuevo producto';
             saveProductBtn.textContent = 'Guardar producto';
             productForm.reset();
+            actualizarPreviewImagenProducto('');
         }
 
         abrirModal(productModalBackdrop, productModal, botonOrigen);
@@ -762,6 +940,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (filtrados.length === 0) {
             productsTableWrap.hidden = true;
             productsBody.replaceChildren();
+            if (productsEmptyEl) productsEmptyEl.hidden = false;
             if (productsPaginationEl) {
                 productsPaginationEl.hidden = true;
                 productsPaginationEl.replaceChildren();
@@ -769,6 +948,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        if (productsEmptyEl) productsEmptyEl.hidden = true;
         productsTableWrap.hidden = false;
         const paginado = UI && typeof UI.renderizarPaginacion === 'function'
             ? UI.renderizarPaginacion(productsPaginationEl, {
@@ -1002,7 +1182,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const previewBtn = document.createElement('button');
         previewBtn.type = 'button';
         previewBtn.className = 'blog-card-action-btn';
-        previewBtn.textContent = 'Vista previa';
+        previewBtn.textContent = 'Previa';
         previewBtn.addEventListener('click', () => abrirVistaPreviaBlog(post, aprobado, previewBtn));
 
         const editBtn = document.createElement('button');
@@ -1017,7 +1197,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const link = document.createElement('a');
             link.className = 'blog-card-action-btn';
             link.href = Auth.resolverRutaVista(`blog.html?post=${encodeURIComponent(post.slug || post.id)}`);
-            link.textContent = 'Ver en blog';
+            link.textContent = 'Ver blog';
 
             const unapproveBtn = document.createElement('button');
             unapproveBtn.type = 'button';
@@ -1154,6 +1334,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const abrirVistaPreviaBlog = (post, aprobado, triggerEl) => {
         if (!blogPreviewModalBackdrop || !blogPreviewModal) return;
+        postPreviewActivo = { ...post, is_approved: aprobado };
         blogPreviewBadge.className = `order-status-badge ${
             aprobado ? 'ticket-status-abierto' : 'ticket-status-revision'
         }`;
@@ -1162,6 +1343,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const autor = obtenerNombreAutorBlog(post);
         const fecha = post.created_at ? formatearFecha(post.created_at) : 'Reciente';
         blogPreviewMeta.textContent = `ID #${post.id} · Autor: ${autor} · ${fecha}`;
+
+        if (blogPreviewToggleBtn) {
+            blogPreviewToggleBtn.textContent = aprobado ? 'Desaprobar publicación' : 'Aprobar publicación';
+            blogPreviewToggleBtn.className = `blog-card-action-btn ${aprobado ? '' : 'is-primary'}`.trim();
+        }
 
         const contenido = post.content || 'Esta publicación fue registrada sin vista previa de contenido.';
         if (Editor && typeof Editor.renderizarContenidoSeguro === 'function') {
@@ -1209,6 +1395,66 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // ================= TICKETS Y CHAT =================
+    const formatearFolioCorto = (id) => {
+        const texto = String(id || '').trim();
+        if (texto.length <= 12) return texto;
+        return `${texto.slice(0, 8)}...`;
+    };
+
+    const copiarTextoPortapapeles = async (texto, mensajeOk = 'ID copiado al portapapeles.') => {
+        const valor = String(texto || '').trim();
+        if (!valor) return;
+        try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(valor);
+            } else {
+                const tmp = document.createElement('textarea');
+                tmp.value = valor;
+                tmp.setAttribute('readonly', '');
+                tmp.className = 'sr-only';
+                document.body.appendChild(tmp);
+                tmp.select();
+                document.execCommand('copy');
+                tmp.remove();
+            }
+            notificar(mensajeOk, 'success');
+        } catch {
+            notificar('No se pudo copiar el identificador automáticamente.', 'error');
+        }
+    };
+
+    const renderizarContenidoMensaje = (contenedor, rawContent) => {
+        const textoCrudo = String(rawContent || '');
+        const regexImg = /\[\[IMG:(data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+)\]\]/g;
+        let ultimoIndice = 0;
+        let coincidencia;
+
+        while ((coincidencia = regexImg.exec(textoCrudo)) !== null) {
+            const fragmentoTexto = textoCrudo.slice(ultimoIndice, coincidencia.index).trim();
+            if (fragmentoTexto) {
+                const p = document.createElement('p');
+                p.className = 'chat-bubble-text';
+                p.textContent = fragmentoTexto;
+                contenedor.appendChild(p);
+            }
+            const img = document.createElement('img');
+            img.className = 'chat-attachment-image';
+            img.src = coincidencia[1];
+            img.alt = 'Imagen adjunta del ticket';
+            img.loading = 'lazy';
+            contenedor.appendChild(img);
+            ultimoIndice = coincidencia.index + coincidencia[0].length;
+        }
+
+        const restante = textoCrudo.slice(ultimoIndice).trim();
+        if (restante || contenedor.childNodes.length === 0) {
+            const p = document.createElement('p');
+            p.className = 'chat-bubble-text';
+            p.textContent = restante;
+            contenedor.appendChild(p);
+        }
+    };
+
     const renderizarMensajesChat = () => {
         if (mensajesActivos.length === 0) {
             const empty = document.createElement('p');
@@ -1239,11 +1485,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             meta.append(remitente, fecha);
 
-            const texto = document.createElement('p');
-            texto.className = 'chat-bubble-text';
-            texto.textContent = msg.content || '';
+            const bodyWrap = document.createElement('div');
+            bodyWrap.className = 'chat-bubble-body';
+            renderizarContenidoMensaje(bodyWrap, msg.content);
 
-            bubble.append(meta, texto);
+            bubble.append(meta, bodyWrap);
             fragmento.appendChild(bubble);
         });
 
@@ -1253,19 +1499,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const abrirChatTicket = async (ticket, botonOrigen) => {
         ticketActivo = ticket;
-        const clave = normalizarTexto(ticket.status || 'abierto');
+        const clave = normalizarTexto(ticket.status || 'abierto').replace(/\s+/g, '_');
         const info = ESTADOS_TICKET[clave] || { etiqueta: clave, clase: 'ticket-status-abierto' };
         const cerrado = clave === 'cerrado';
 
         ticketModalStatus.className = `order-status-badge ${info.clase}`;
         ticketModalStatus.textContent = info.etiqueta;
-        ticketModalTitle.textContent = ticket.subject || `Ticket #${ticket.id}`;
+        ticketModalTitle.textContent = ticket.subject || `Ticket #${formatearFolioCorto(ticket.id)}`;
+
+        if (ticketStatusSelectEl) {
+            const tieneOpcion = Array.from(ticketStatusSelectEl.options).some(
+                (opt) => opt.value === clave
+            );
+            ticketStatusSelectEl.value = tieneOpcion ? clave : '';
+        }
 
         const folio = document.createElement('span');
-        folio.textContent = `Folio #${ticket.id}`;
+        folio.textContent = `Folio #${formatearFolioCorto(ticket.id)}`;
+        folio.title = String(ticket.id);
+        const copyModalBtn = document.createElement('button');
+        copyModalBtn.type = 'button';
+        copyModalBtn.className = 'ticket-copy-btn';
+        copyModalBtn.textContent = 'Copiar ID';
+        copyModalBtn.addEventListener('click', () => copiarTextoPortapapeles(ticket.id, 'ID del ticket copiado.'));
         const cliente = document.createElement('span');
         cliente.textContent = `Cliente: ${ticket?.users?.first_name || 'Usuario'} (${ticket?.users?.email || 'Sin correo'})`;
-        ticketModalMeta.replaceChildren(folio, cliente);
+        ticketModalMeta.replaceChildren(folio, copyModalBtn, cliente);
 
         limpiarBanner(replyFeedback);
         replyForm.reset();
@@ -1291,10 +1550,29 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const renderizarTickets = () => {
-        if (tickets.length === 0) {
+        const termino = normalizarTexto(ticketSearchInput ? ticketSearchInput.value : '');
+        const filtrados = tickets.filter((t) => {
+            const status = normalizarTexto(t.status || 'abierto');
+            if (filtroTicketAdmin === 'abierto' && status !== 'abierto') return false;
+            if (filtroTicketAdmin === 'en-curso' && !['en_revision', 'en revision', 'en_proceso', 'respondido'].includes(status)) {
+                return false;
+            }
+            if (filtroTicketAdmin === 'cerrado' && status !== 'cerrado') return false;
+            if (termino) {
+                const texto = normalizarTexto(
+                    `${t.id || ''} ${t.subject || ''} ${t?.users?.first_name || ''} ${t?.users?.email || ''}`
+                );
+                if (!texto.includes(termino)) return false;
+            }
+            return true;
+        });
+
+        if (filtrados.length === 0) {
             const empty = document.createElement('p');
             empty.className = 'review-empty';
-            empty.textContent = 'No hay tickets registrados.';
+            empty.textContent = tickets.length === 0
+                ? 'No hay tickets registrados.'
+                : 'No encontramos tickets con el filtro seleccionado.';
             ticketsListEl.replaceChildren(empty);
             if (ticketsPaginationEl) {
                 ticketsPaginationEl.hidden = true;
@@ -1303,7 +1581,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const ordenados = [...tickets].sort((a, b) => {
+        const ordenados = [...filtrados].sort((a, b) => {
             const fechaA = a.created_at ? new Date(a.created_at).getTime() : 0;
             const fechaB = b.created_at ? new Date(b.created_at).getTime() : 0;
             return fechaB - fechaA;
@@ -1333,15 +1611,27 @@ document.addEventListener('DOMContentLoaded', () => {
             header.className = 'ticket-card-header';
 
             const wrap = document.createElement('div');
+            const folioRow = document.createElement('div');
+            folioRow.className = 'ticket-folio-row';
+
             const folio = document.createElement('span');
             folio.className = 'ticket-card-folio';
-            folio.textContent = `Ticket #${ticket.id} · ${ticket?.users?.first_name || 'Cliente'}`;
+            folio.textContent = `Ticket #${formatearFolioCorto(ticket.id)} · ${ticket?.users?.first_name || 'Cliente'}`;
+            folio.title = String(ticket.id);
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'ticket-copy-btn';
+            copyBtn.textContent = 'Copiar ID';
+            copyBtn.addEventListener('click', () => copiarTextoPortapapeles(ticket.id, 'ID del ticket copiado.'));
+
+            folioRow.append(folio, copyBtn);
 
             const subject = document.createElement('h3');
             subject.className = 'ticket-card-subject';
             subject.textContent = ticket.subject || 'Consulta';
 
-            wrap.append(folio, subject);
+            wrap.append(folioRow, subject);
 
             const badge = document.createElement('span');
             badge.className = `order-status-badge ${info.clase}`;
@@ -1397,6 +1687,15 @@ document.addEventListener('DOMContentLoaded', () => {
         renderizarUsuarios();
     });
     refreshUsersBtn.addEventListener('click', cargarUsuarios);
+    if (clearUsersFilterBtn) {
+        clearUsersFilterBtn.addEventListener('click', () => {
+            userSearchInput.value = '';
+            userRoleFilter.value = '';
+            paginaUsuarios = 1;
+            renderizarUsuarios();
+            userSearchInput.focus();
+        });
+    }
 
     if (openUserModalBtn) {
         openUserModalBtn.addEventListener('click', () => abrirModalUsuario(null, openUserModalBtn));
@@ -1529,6 +1828,77 @@ document.addEventListener('DOMContentLoaded', () => {
         paginaProductos = 1;
         renderizarProductos();
     });
+    if (refreshProductsBtn) {
+        refreshProductsBtn.addEventListener('click', async () => {
+            await Promise.all([cargarCategorias(), cargarProductos()]);
+        });
+    }
+    if (clearProductsFilterBtn) {
+        clearProductsFilterBtn.addEventListener('click', () => {
+            productSearchInput.value = '';
+            paginaProductos = 1;
+            renderizarProductos();
+            productSearchInput.focus();
+        });
+    }
+    if (catFormEl) {
+        catFormEl.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            limpiarBanner(catFeedbackEl);
+            const name = catNameInput.value.trim();
+            if (name.length < 2) {
+                mostrarBanner(catFeedbackEl, 'Escribe un nombre de categoría de al menos 2 caracteres.', 'error');
+                catNameInput.focus();
+                return;
+            }
+            const textoPrev = catAddBtn.textContent;
+            catAddBtn.disabled = true;
+            catAddBtn.textContent = 'Guardando...';
+            try {
+                await API.post('/products/categories', { name });
+                catFormEl.reset();
+                notificar(`Categoría "${name}" creada correctamente.`, 'success');
+                await cargarCategorias();
+            } catch (error) {
+                mostrarBanner(catFeedbackEl, error.message || 'No se pudo crear la categoría.', 'error');
+            } finally {
+                catAddBtn.disabled = false;
+                catAddBtn.textContent = textoPrev;
+            }
+        });
+    }
+    if (prodImageInput) {
+        prodImageInput.addEventListener('input', () => {
+            actualizarPreviewImagenProducto(prodImageInput.value);
+        });
+    }
+    if (prodImagePreviewImg) {
+        prodImagePreviewImg.addEventListener('error', () => {
+            if (prodImagePreviewWrap) prodImagePreviewWrap.hidden = true;
+        });
+    }
+    if (prodImageFileInput) {
+        prodImageFileInput.addEventListener('change', async () => {
+            const archivo = prodImageFileInput.files?.[0];
+            if (!archivo) return;
+            try {
+                const optimizada = await optimizarImagenProducto(archivo);
+                prodImageInput.value = optimizada;
+                actualizarPreviewImagenProducto(optimizada);
+                notificar('Imagen cargada y optimizada para el producto.', 'info');
+            } catch (error) {
+                prodImageFileInput.value = '';
+                mostrarBanner(productFormFeedback, error.message || 'No se pudo cargar la imagen.', 'error');
+            }
+        });
+    }
+    if (clearProdImageBtn) {
+        clearProdImageBtn.addEventListener('click', () => {
+            prodImageInput.value = '';
+            if (prodImageFileInput) prodImageFileInput.value = '';
+            actualizarPreviewImagenProducto('');
+        });
+    }
     openProductModalBtn.addEventListener('click', () => abrirModalProducto(null, openProductModalBtn));
 
     productModalCloseBtn.addEventListener('click', () => cerrarModal(productModalBackdrop));
@@ -1837,7 +2207,81 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Supervisión de tickets y pedidos
     refreshTicketsBtn.addEventListener('click', cargarTickets);
+    if (ticketSearchInput) {
+        ticketSearchInput.addEventListener('input', () => {
+            paginaTickets = 1;
+            renderizarTickets();
+        });
+    }
+    ticketFilterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            filtroTicketAdmin = btn.dataset.ticketFilter || 'todos';
+            ticketFilterBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+            paginaTickets = 1;
+            renderizarTickets();
+        });
+    });
+    if (blogPreviewEditBtn) {
+        blogPreviewEditBtn.addEventListener('click', () => {
+            if (!postPreviewActivo) return;
+            const objetivo = postPreviewActivo;
+            cerrarModal(blogPreviewModalBackdrop);
+            abrirModalEditorBlog(objetivo, blogPreviewEditBtn);
+        });
+    }
+    if (blogPreviewToggleBtn) {
+        blogPreviewToggleBtn.addEventListener('click', () => {
+            if (!postPreviewActivo) return;
+            const objetivo = postPreviewActivo;
+            const accion = objetivo.is_approved ? 'desaprobar' : 'aprobar';
+            cerrarModal(blogPreviewModalBackdrop);
+            abrirModalAccionBlog(accion, objetivo, blogPreviewToggleBtn);
+        });
+    }
     ticketModalCloseBtn.addEventListener('click', () => cerrarModal(ticketModalBackdrop));
+    if (updateTicketStatusBtn && ticketStatusSelectEl) {
+        updateTicketStatusBtn.addEventListener('click', async () => {
+            if (!ticketActivo) return;
+            const nuevoEstado = ticketStatusSelectEl.value;
+            if (!nuevoEstado) {
+                mostrarBanner(replyFeedback, 'Selecciona un estado válido para el ticket.', 'error');
+                return;
+            }
+            const textoPrev = updateTicketStatusBtn.textContent;
+            updateTicketStatusBtn.disabled = true;
+            updateTicketStatusBtn.textContent = 'Guardando...';
+            limpiarBanner(replyFeedback);
+
+            try {
+                const res = await API.patch(
+                    `/tickets/${encodeURIComponent(ticketActivo.id)}/status`,
+                    { status: nuevoEstado }
+                );
+                const actualizado = res?.data?.status || nuevoEstado;
+                ticketActivo.status = actualizado;
+                tickets = tickets.map((t) =>
+                    String(t.id) === String(ticketActivo.id) ? { ...t, status: actualizado } : t
+                );
+                const clave = normalizarTexto(actualizado).replace(/\s+/g, '_');
+                const info = ESTADOS_TICKET[clave] || { etiqueta: clave, clase: 'ticket-status-abierto' };
+                const cerrado = clave === 'cerrado';
+                ticketModalStatus.className = `order-status-badge ${info.clase}`;
+                ticketModalStatus.textContent = info.etiqueta;
+                ticketClosedNotice.hidden = !cerrado;
+                replyForm.hidden = cerrado;
+                renderizarTickets();
+                renderizarEstadisticas();
+                notificar(`Ticket actualizado a "${info.etiqueta}".`, 'success');
+            } catch (error) {
+                const msg = error?.message || 'No se pudo actualizar el estado del ticket.';
+                mostrarBanner(replyFeedback, msg, 'error');
+                notificar(msg, 'error');
+            } finally {
+                updateTicketStatusBtn.disabled = false;
+                updateTicketStatusBtn.textContent = textoPrev;
+            }
+        });
+    }
 
     replyForm.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -1885,12 +2329,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return pedido?.user_id
             ? `Cliente ${String(pedido.user_id).slice(0, 8)}`
             : 'Cliente';
-    };
-
-    const formatearFolioCorto = (id) => {
-        const texto = String(id || '').trim();
-        if (texto.length <= 12) return texto;
-        return `${texto.slice(0, 8)}...`;
     };
 
     const generarCodigoSeguimiento = () => {
@@ -2030,7 +2468,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (encontrado && rellenarCampos) {
             orderIdInput.value = String(encontrado.id);
             marcarErrorCampo(orderIdInput, orderIdError, '');
-            orderStatusSelect.value = encontrado.status || '';
+            const estadoNorm = normalizarTexto(encontrado.status || '');
+            const opcionValida = Array.from(orderStatusSelect.options).some(
+                (opt) => opt.value === estadoNorm
+            );
+            orderStatusSelect.value = opcionValida ? estadoNorm : '';
             marcarErrorCampo(orderStatusSelect, orderStatusError, '');
             orderTrackingInput.value = encontrado.tracking_code || '';
             limpiarBanner(orderFeedbackEl);
@@ -2208,6 +2650,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     cargarUsuarios();
+    cargarCategorias();
     cargarProductos();
     cargarBlog();
     cargarTickets();

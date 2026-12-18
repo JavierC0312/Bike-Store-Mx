@@ -31,6 +31,11 @@
                         Describe tu consulta y, si aplica, selecciona el pedido relacionado para agilizar la atención.
                     </p>
 
+                    <div class="support-sla-banner" role="note">
+                        <strong>Tiempo estimado de respuesta: menos de 4 horas hábiles</strong>
+                        <span>Atención de lunes a sábado de 9:00 a 19:00 hrs por equipo técnico y de pedidos.</span>
+                    </div>
+
                     <div id="support-form-feedback" class="alert-banner" role="status" aria-live="polite"></div>
 
                     <form id="support-form" novalidate>
@@ -90,6 +95,32 @@
                                 <span id="ticket-description-count">0</span>/1000 caracteres · Mínimo 15.
                             </small>
                             <small id="ticket-description-error" class="field-error"></small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="ticket-attachment">Adjuntar fotografía o comprobante (opcional)</label>
+                            <div class="input-with-action">
+                                <input
+                                    type="file"
+                                    id="ticket-attachment"
+                                    class="form-control"
+                                    accept="image/png,image/jpeg,image/webp"
+                                >
+                                <button
+                                    type="button"
+                                    id="btn-clear-ticket-attachment"
+                                    class="panel-action-btn"
+                                    hidden
+                                >
+                                    Quitar
+                                </button>
+                            </div>
+                            <small class="form-hint">
+                                Formatos PNG, JPG o WEBP. Se optimizará automáticamente antes de enviarse.
+                            </small>
+                            <div id="ticket-attachment-preview-wrap" class="support-attachment-preview" hidden>
+                                <img id="ticket-attachment-preview" alt="Vista previa del archivo adjunto">
+                            </div>
                         </div>
 
                         <button type="submit" id="btn-create-ticket" class="btn-block">

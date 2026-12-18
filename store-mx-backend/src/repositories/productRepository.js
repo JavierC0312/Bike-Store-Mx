@@ -220,6 +220,58 @@ const getCategoryPriceStats = async (categoryId) => {
     };
 };
 
+// Obtener todas las categorías reales del catálogo
+const getAllCategories = async () => {
+    const { data, error } = await supabase
+        .from('categories')
+        .select('id, name, slug, parent_id')
+        .order('id', { ascending: true });
+
+    if (error) throw crearErrorRepo('Error al consultar las categorías en la base de datos.', 400);
+    return Array.isArray(data) ? data : [];
+};
+
+const createCategory = async ({ name, slug, parent_id = null }) => {
+    const { data, error } = await supabase
+        .from('categories')
+        .insert([{ name, slug, parent_id }])
+        .select('id, name, slug, parent_id')
+        .single();
+
+    if (error) {
+        if (error.code === '23505') {
+            throw crearErrorRepo('Ya existe una categoría con ese nombre o identificador.', 409);
+        }
+        throw crearErrorRepo('Error al crear la categoría.', 400);
+    }
+    return data;
+};
+
+const deleteCategory = async (categoryId) => {
+    const { data: existing, error: errFind } = await supabase
+        .from('categories')
+        .select('id, name')
+        .eq('id', categoryId)
+        .maybeSingle();
+
+    if (errFind || !existing) {
+        throw crearErrorRepo('Categoría no encontrada.', 404);
+    }
+
+    const { error } = await supabase
+        .from('categories')
+        .delete()
+        .eq('id', categoryId);
+
+    if (error) {
+        if (error.code === '23503') {
+            throw crearErrorRepo('No puedes eliminar esta categoría porque tiene productos asignados.', 409);
+        }
+        throw crearErrorRepo('No se pudo eliminar la categoría.', 400);
+    }
+    return existing;
+};
+
 module.exports = {
     getAllProducts,
     getProductById,
@@ -230,5 +282,8 @@ module.exports = {
     findUserReviewForProduct,
     createProductReview,
     getRelatedProducts,
-    getCategoryPriceStats
+    getCategoryPriceStats,
+    getAllCategories,
+    createCategory,
+    deleteCategory
 };

@@ -402,7 +402,6 @@
 
         const toolbarContainer = [
             [{ header: [1, 2, 3, false] }],
-            [{ size: ['small', false, 'large', 'huge'] }],
             ['bold', 'italic', 'underline', 'strike'],
             [{ list: 'ordered' }, { list: 'bullet' }],
             [{ align: [] }],
@@ -423,7 +422,7 @@
         if (typeof global.Quill === 'function') {
             quill = new global.Quill(hostEl, {
                 theme: 'snow',
-                placeholder: 'Escribe tu artículo aquí (usa títulos, tamaños, listas, citas, tablas, imágenes o importa un documento)...',
+                placeholder: 'Escribe tu artículo aquí (usa títulos, negritas, listas, alineación, citas, enlaces, imágenes o importa un documento)...',
                 modules: {
                     table: true,
                     toolbar: {

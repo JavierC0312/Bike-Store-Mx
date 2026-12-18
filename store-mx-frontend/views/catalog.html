@@ -23,7 +23,7 @@
         </section>
 
         <section class="home-container catalog-section" aria-label="Filtros y listado de productos">
-            <form id="catalog-filters" class="catalog-controls" role="search">
+            <form id="catalog-filters" class="catalog-controls catalog-controls-extended" role="search">
                 <div class="catalog-control-group catalog-control-search">
                     <label for="catalog-search">Buscar producto</label>
                     <input
@@ -39,10 +39,38 @@
                     <label for="catalog-category">Categoría</label>
                     <select id="catalog-category" class="form-control">
                         <option value="">Todas las categorías</option>
-                        <option value="Bicicletas">Bicicletas</option>
-                        <option value="Refacciones">Refacciones</option>
-                        <option value="Accesorios">Accesorios</option>
                     </select>
+                </div>
+
+                <div class="catalog-control-group">
+                    <label for="catalog-brand">Marca</label>
+                    <select id="catalog-brand" class="form-control">
+                        <option value="">Todas las marcas</option>
+                    </select>
+                </div>
+
+                <div class="catalog-control-group catalog-control-price">
+                    <label for="catalog-min-price">Precio mín. (MXN)</label>
+                    <input
+                        type="number"
+                        id="catalog-min-price"
+                        class="form-control"
+                        min="0"
+                        step="50"
+                        placeholder="0"
+                    >
+                </div>
+
+                <div class="catalog-control-group catalog-control-price">
+                    <label for="catalog-max-price">Precio máx. (MXN)</label>
+                    <input
+                        type="number"
+                        id="catalog-max-price"
+                        class="form-control"
+                        min="0"
+                        step="50"
+                        placeholder="Sin límite"
+                    >
                 </div>
 
                 <div class="catalog-control-group">
@@ -53,6 +81,11 @@
                         <option value="price-desc">Precio: mayor a menor</option>
                         <option value="name-asc">Nombre: A - Z</option>
                     </select>
+                </div>
+
+                <div class="catalog-checkbox-group">
+                    <input type="checkbox" id="catalog-in-stock" class="catalog-checkbox-input">
+                    <label for="catalog-in-stock">Solo disponibles</label>
                 </div>
 
                 <button type="button" id="catalog-clear-filters" class="catalog-clear-btn">
@@ -82,6 +115,8 @@
             </div>
 
             <div id="catalog-grid" class="catalog-grid" aria-live="polite"></div>
+
+            <div id="catalog-pagination" class="pagination-container" hidden></div>
 
             <section id="catalog-chart-panel" class="chart-card catalog-chart-panel" hidden>
                 <h2 class="chart-card-title">Disponibilidad del catálogo filtrado</h2>

@@ -13,6 +13,7 @@ router.use(restrictTo(2, 3, 4));
 // Rutas principales del ticket
 router.post('/', ticketController.createTicket);
 router.get('/', ticketController.getTickets);
+router.patch('/:ticketId/status', restrictTo(3, 4), ticketController.updateStatus);
 
 // Rutas de los mensajes del chat
 router.post('/:ticketId/messages', ticketController.sendMessage);

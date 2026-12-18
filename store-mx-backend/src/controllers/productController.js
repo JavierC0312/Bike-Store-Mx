@@ -103,6 +103,46 @@ const createProductReview = async (req, res) => {
     }
 };
 
+const getCategories = async (req, res) => {
+    try {
+        const categories = await productService.fetchCategories();
+        res.status(200).json({
+            status: 'success',
+            results: categories.length,
+            data: categories
+        });
+    } catch (error) {
+        res.status(error.statusCode || 400).json({ status: 'error', message: error.message });
+    }
+};
+
+const createCategory = async (req, res) => {
+    try {
+        const category = await productService.addCategory(req.body);
+        res.status(201).json({
+            status: 'success',
+            message: 'Categoría creada correctamente.',
+            data: category
+        });
+    } catch (error) {
+        res.status(error.statusCode || 400).json({ status: 'error', message: error.message });
+    }
+};
+
+const deleteCategory = async (req, res) => {
+    try {
+        const { catId } = req.params;
+        const removed = await productService.removeCategory(catId);
+        res.status(200).json({
+            status: 'success',
+            message: 'Categoría eliminada correctamente.',
+            data: removed
+        });
+    } catch (error) {
+        res.status(error.statusCode || 400).json({ status: 'error', message: error.message });
+    }
+};
+
 module.exports = {
     getProducts,
     getProductById,
@@ -110,5 +150,8 @@ module.exports = {
     updateProduct,
     deleteProduct,
     getProductReviews,
-    createProductReview
+    createProductReview,
+    getCategories,
+    createCategory,
+    deleteCategory
 };

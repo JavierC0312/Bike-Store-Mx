@@ -23,6 +23,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const subjectInput = document.getElementById('ticket-subject');
     const descriptionInput = document.getElementById('ticket-description');
     const descriptionCountEl = document.getElementById('ticket-description-count');
+    const attachmentInput = document.getElementById('ticket-attachment');
+    const clearAttachmentBtn = document.getElementById('btn-clear-ticket-attachment');
+    const attachmentPreviewWrap = document.getElementById('ticket-attachment-preview-wrap');
+    const attachmentPreviewImg = document.getElementById('ticket-attachment-preview');
     const createTicketBtn = document.getElementById('btn-create-ticket');
 
     const filterButtons = Array.from(document.querySelectorAll('.orders-filter-btn'));
@@ -172,6 +176,38 @@ document.addEventListener('DOMContentLoaded', () => {
         orderSelect.replaceChildren(...opciones);
     };
 
+    const renderizarContenidoMensaje = (contenedor, rawContent) => {
+        const textoCrudo = String(rawContent || '');
+        const regexImg = /\[\[IMG:(data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+)\]\]/g;
+        let ultimoIndice = 0;
+        let coincidencia;
+
+        while ((coincidencia = regexImg.exec(textoCrudo)) !== null) {
+            const fragmentoTexto = textoCrudo.slice(ultimoIndice, coincidencia.index).trim();
+            if (fragmentoTexto) {
+                const p = document.createElement('p');
+                p.className = 'chat-bubble-text';
+                p.textContent = fragmentoTexto;
+                contenedor.appendChild(p);
+            }
+            const img = document.createElement('img');
+            img.className = 'chat-attachment-image';
+            img.src = coincidencia[1];
+            img.alt = 'Imagen adjunta al ticket';
+            img.loading = 'lazy';
+            contenedor.appendChild(img);
+            ultimoIndice = coincidencia.index + coincidencia[0].length;
+        }
+
+        const restante = textoCrudo.slice(ultimoIndice).trim();
+        if (restante || contenedor.childNodes.length === 0) {
+            const p = document.createElement('p');
+            p.className = 'chat-bubble-text';
+            p.textContent = restante;
+            contenedor.appendChild(p);
+        }
+    };
+
     const renderizarMensajesChat = () => {
         if (mensajesActivos.length === 0) {
             const empty = document.createElement('p');
@@ -208,11 +244,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             meta.append(remitente, fecha);
 
-            const texto = document.createElement('p');
-            texto.className = 'chat-bubble-text';
-            texto.textContent = msg.content || '';
+            const bodyWrap = document.createElement('div');
+            bodyWrap.className = 'chat-bubble-body';
+            renderizarContenidoMensaje(bodyWrap, msg.content);
 
-            bubble.append(meta, texto);
+            bubble.append(meta, bodyWrap);
             fragmento.appendChild(bubble);
         });
 
@@ -425,6 +461,80 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    let imagenAdjuntaDataUrl = '';
+
+    const limpiarAdjunto = () => {
+        imagenAdjuntaDataUrl = '';
+        if (attachmentInput) attachmentInput.value = '';
+        if (attachmentPreviewImg) attachmentPreviewImg.removeAttribute('src');
+        if (attachmentPreviewWrap) attachmentPreviewWrap.hidden = true;
+        if (clearAttachmentBtn) clearAttachmentBtn.hidden = true;
+    };
+
+    const optimizarImagenAdjunto = (archivo) => new Promise((resolve, reject) => {
+        if (!archivo || !/^image\/(png|jpeg|webp)$/i.test(archivo.type)) {
+            reject(new Error('Selecciona una imagen PNG, JPG o WEBP válida.'));
+            return;
+        }
+        if (archivo.size > 5 * 1024 * 1024) {
+            reject(new Error('La imagen seleccionada supera el máximo de 5 MB.'));
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('No se pudo leer el archivo seleccionado.'));
+        reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('No se pudo procesar la imagen seleccionada.'));
+            img.onload = () => {
+                const maxAncho = 900;
+                const escala = img.width > maxAncho ? maxAncho / img.width : 1;
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(img.width * escala));
+                canvas.height = Math.max(1, Math.round(img.height * escala));
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+                if (dataUrl.length > 380000) {
+                    const comprimido = canvas.toDataURL('image/jpeg', 0.58);
+                    resolve(comprimido);
+                    return;
+                }
+                resolve(dataUrl);
+            };
+            img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(archivo);
+    });
+
+    if (attachmentInput) {
+        attachmentInput.addEventListener('change', async () => {
+            const archivo = attachmentInput.files?.[0];
+            if (!archivo) {
+                limpiarAdjunto();
+                return;
+            }
+            try {
+                const optimizada = await optimizarImagenAdjunto(archivo);
+                imagenAdjuntaDataUrl = optimizada;
+                if (attachmentPreviewImg) attachmentPreviewImg.src = optimizada;
+                if (attachmentPreviewWrap) attachmentPreviewWrap.hidden = false;
+                if (clearAttachmentBtn) clearAttachmentBtn.hidden = false;
+            } catch (error) {
+                limpiarAdjunto();
+                const msg = error?.message || 'No se pudo adjuntar la imagen.';
+                mostrarBanner(formFeedbackEl, msg, 'error');
+                notificar(msg, 'error');
+            }
+        });
+    }
+
+    if (clearAttachmentBtn) {
+        clearAttachmentBtn.addEventListener('click', limpiarAdjunto);
+    }
+
     // Crear nuevo ticket + primer mensaje descriptivo
     supportForm.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -446,9 +556,12 @@ document.addEventListener('DOMContentLoaded', () => {
             ? `[${categoria}] Pedido #${pedidoId} - ${asuntoTexto}`
             : `[${categoria}] ${asuntoTexto}`;
 
-        const contenidoInicial = pedidoId
+        const baseContenido = pedidoId
             ? `Categoría: ${categoria}\nPedido relacionado: #${pedidoId}\n\n${descripcion}`
             : `Categoría: ${categoria}\n\n${descripcion}`;
+        const contenidoInicial = imagenAdjuntaDataUrl
+            ? `${baseContenido}\n\n[[IMG:${imagenAdjuntaDataUrl}]]`
+            : baseContenido;
 
         createTicketBtn.disabled = true;
         createTicketBtn.textContent = 'Enviando ticket...';
@@ -472,6 +585,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             supportForm.reset();
+            limpiarAdjunto();
             actualizarContadorDescripcion();
             mostrarBanner(
                 formFeedbackEl,

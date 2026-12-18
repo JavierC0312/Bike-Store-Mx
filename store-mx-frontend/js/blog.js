@@ -299,7 +299,10 @@ document.addEventListener('DOMContentLoaded', () => {
             );
             const link = document.createElement('a');
             link.className = 'home-inline-link';
-            link.href = Auth.resolverRutaVista('login.html?redirect=blog.html');
+            const destinoBlog = articuloActivo
+                ? `blog.html?post=${encodeURIComponent(articuloActivo.slug || articuloActivo.id)}`
+                : 'blog.html';
+            link.href = Auth.resolverRutaVista(`login.html?redirect=${encodeURIComponent(destinoBlog)}`);
             link.textContent = 'Iniciar sesión';
             commentAuthNoticeEl.appendChild(link);
             return;
@@ -575,6 +578,12 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.add('modal-open');
         modalEl.focus();
 
+        if (window.history && typeof window.history.replaceState === 'function') {
+            const url = new URL(window.location.href);
+            url.searchParams.set('post', String(post.slug || post.id));
+            window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+        }
+
         await cargarComentarios(post.id);
     };
 
@@ -584,6 +593,14 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.remove('modal-open');
         articuloActivo = null;
         comentarioEnEdicionId = null;
+
+        if (window.history && typeof window.history.replaceState === 'function') {
+            const url = new URL(window.location.href);
+            if (url.searchParams.has('post')) {
+                url.searchParams.delete('post');
+                window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+            }
+        }
 
         if (ultimoElementoEnfocado && typeof ultimoElementoEnfocado.focus === 'function') {
             ultimoElementoEnfocado.focus();

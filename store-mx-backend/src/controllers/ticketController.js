@@ -39,4 +39,16 @@ const getChat = async (req, res) => {
     }
 };
 
-module.exports = { createTicket, getTickets, sendMessage, getChat };
+const updateStatus = async (req, res) => {
+    try {
+        const { ticketId } = req.params;
+        const { status } = req.body || {};
+        const ticket = await ticketService.changeTicketStatus(req.user, ticketId, status);
+        res.status(200).json({ status: 'success', data: ticket });
+    } catch (error) {
+        const code = error.message && error.message.includes('Acceso denegado') ? 403 : 400;
+        res.status(code).json({ status: 'error', message: error.message });
+    }
+};
+
+module.exports = { createTicket, getTickets, sendMessage, getChat, updateStatus };

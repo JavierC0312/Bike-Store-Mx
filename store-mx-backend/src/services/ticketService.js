@@ -36,4 +36,18 @@ const fetchTicketChat = async (user, ticketId) => {
     return await ticketRepository.getMessagesByTicket(ticketId);
 };
 
-module.exports = { openTicket, fetchUserTickets, replyToTicket, fetchTicketChat };
+const ESTADOS_TICKET_VALIDOS = ['abierto', 'en_revision', 'respondido', 'cerrado'];
+
+const changeTicketStatus = async (user, ticketId, status) => {
+    if (user.role !== 3 && user.role !== 4) {
+        throw new Error('Acceso denegado. Solo personal autorizado puede cambiar el estado del ticket.');
+    }
+    const cleanStatus = String(status || '').trim().toLowerCase();
+    if (!ESTADOS_TICKET_VALIDOS.includes(cleanStatus)) {
+        throw new Error('Estado de ticket inválido.');
+    }
+    await ticketRepository.getTicketById(ticketId);
+    return await ticketRepository.updateTicketStatus(ticketId, cleanStatus);
+};
+
+module.exports = { openTicket, fetchUserTickets, replyToTicket, fetchTicketChat, changeTicketStatus };

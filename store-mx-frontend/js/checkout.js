@@ -29,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const feedbackEl = document.getElementById('checkout-feedback');
     const loadingEl = document.getElementById('checkout-loading');
     const emptyEl = document.getElementById('checkout-empty');
+    const stepperEl = document.getElementById('checkout-stepper');
     const layoutEl = document.getElementById('checkout-layout');
     const formEl = document.getElementById('checkout-form');
     const submitBtn = document.getElementById('btn-checkout-submit');
@@ -282,10 +283,21 @@ document.addEventListener('DOMContentLoaded', () => {
         return div;
     };
 
+    const actualizarStepper = (pasoActivo) => {
+        if (!stepperEl) return;
+        const pasos = Array.from(stepperEl.querySelectorAll('.checkout-step'));
+        pasos.forEach((stepEl) => {
+            const num = Number(stepEl.dataset.step) || 1;
+            stepEl.classList.toggle('is-active', num === pasoActivo);
+            stepEl.classList.toggle('is-done', num < pasoActivo);
+        });
+    };
+
     const mostrarConfirmacion = ({ order, subtotal, shippingCost, provider, paymentReference, shippingAddress, errorPago }) => {
         layoutEl.hidden = true;
         emptyEl.hidden = true;
         successCardEl.hidden = false;
+        actualizarStepper(3);
 
         if (errorPago) {
             successMsgEl.textContent =
@@ -328,10 +340,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (itemsActuales.length === 0) {
                 emptyEl.hidden = false;
+                actualizarStepper(1);
                 return;
             }
 
             renderizarResumen(itemsActuales);
+            actualizarStepper(1);
             layoutEl.hidden = false;
         } catch (error) {
             const mensaje = error instanceof TypeError
@@ -383,6 +397,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         establecerCargaBoton(true);
         let ordenCreada = null;
+        actualizarStepper(2);
 
         try {
             const resOrden = await API.post('/orders/checkout', { shippingAddress });

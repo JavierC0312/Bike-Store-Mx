@@ -150,6 +150,11 @@
                                 <tbody id="admin-category-summary-body"></tbody>
                             </table>
                         </div>
+
+                        <div class="admin-low-stock-wrap">
+                            <h3 class="admin-subsection-title">Alertas de bajo stock (&le; 3 unidades)</h3>
+                            <div id="admin-low-stock-list" class="admin-low-stock-list" aria-live="polite"></div>
+                        </div>
                     </section>
                 </div>
             </section>
@@ -221,6 +226,13 @@
                         </table>
                     </div>
 
+                    <div id="admin-users-empty" class="panel-empty-inline" hidden>
+                        <p>No encontramos usuarios con los filtros aplicados.</p>
+                        <button type="button" id="btn-clear-users-filter" class="catalog-clear-btn">
+                            Limpiar filtro
+                        </button>
+                    </div>
+
                     <div id="admin-users-pagination" class="pagination-container" hidden></div>
                 </div>
             </section>
@@ -246,9 +258,14 @@
                             >
                         </div>
 
-                        <button type="button" id="btn-open-product-modal" class="btn-nav btn-nav-primary">
-                            + Nuevo producto
-                        </button>
+                        <div class="panel-toolbar-actions">
+                            <button type="button" id="btn-refresh-products" class="catalog-clear-btn">
+                                Actualizar
+                            </button>
+                            <button type="button" id="btn-open-product-modal" class="btn-nav btn-nav-primary">
+                                + Nuevo producto
+                            </button>
+                        </div>
                     </div>
 
                     <div class="catalog-status-bar">
@@ -279,7 +296,46 @@
                         </table>
                     </div>
 
+                    <div id="admin-products-empty" class="panel-empty-inline" hidden>
+                        <p>No encontramos productos con la búsqueda ingresada.</p>
+                        <button type="button" id="btn-clear-products-filter" class="catalog-clear-btn">
+                            Limpiar filtro
+                        </button>
+                    </div>
+
                     <div id="admin-products-pagination" class="pagination-container" hidden></div>
+                </div>
+
+                <div class="panel-card admin-categories-card">
+                    <div class="panel-toolbar">
+                        <div>
+                            <h2 class="support-panel-title">Gestión de categorías</h2>
+                            <p class="support-panel-subtitle">
+                                Crea o elimina categorías del catálogo sincronizadas con la tienda y el selector de productos.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div id="admin-categories-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+                    <form id="admin-categories-form" class="admin-categories-form" novalidate>
+                        <div class="form-group">
+                            <label for="cat-new-name">Nombre de nueva categoría</label>
+                            <input
+                                type="text"
+                                id="cat-new-name"
+                                class="form-control"
+                                maxlength="80"
+                                required
+                                placeholder="Ej. Ropa de Ciclismo, Cascos o Bicicletas Eléctricas"
+                            >
+                        </div>
+                        <button type="submit" id="btn-add-category" class="btn-nav btn-nav-primary">
+                            + Agregar categoría
+                        </button>
+                    </form>
+
+                    <div id="admin-categories-list" class="admin-categories-list" aria-live="polite"></div>
                 </div>
             </section>
 
@@ -393,6 +449,24 @@
                             <button type="button" id="btn-admin-refresh-tickets" class="catalog-clear-btn">
                                 Actualizar
                             </button>
+                        </div>
+
+                        <div class="admin-tickets-filters">
+                            <div class="form-group">
+                                <label for="admin-ticket-search">Buscar ticket (folio, asunto o cliente)</label>
+                                <input
+                                    type="search"
+                                    id="admin-ticket-search"
+                                    class="form-control"
+                                    placeholder="Ej. envío, talla, correo o primeros dígitos..."
+                                >
+                            </div>
+                            <div class="orders-filters" role="group" aria-label="Filtrar tickets por estado">
+                                <button type="button" class="orders-filter-btn admin-ticket-filter-btn is-active" data-ticket-filter="todos">Todos</button>
+                                <button type="button" class="orders-filter-btn admin-ticket-filter-btn" data-ticket-filter="abierto">Abiertos</button>
+                                <button type="button" class="orders-filter-btn admin-ticket-filter-btn" data-ticket-filter="en-curso">En revisión</button>
+                                <button type="button" class="orders-filter-btn admin-ticket-filter-btn" data-ticket-filter="cerrado">Cerrados</button>
+                            </div>
                         </div>
 
                         <div id="admin-tickets-feedback" class="alert-banner" role="status" aria-live="polite"></div>
@@ -661,6 +735,25 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="prod-image-file">O subir imagen desde tu equipo (PNG, JPG o WEBP)</label>
+                    <input
+                        type="file"
+                        id="prod-image-file"
+                        class="form-control"
+                        accept="image/png,image/jpeg,image/webp"
+                    >
+                    <small class="field-hint">
+                        Se optimiza automáticamente para cargar rápido en catálogo y ficha.
+                    </small>
+                    <div id="prod-image-preview-wrap" class="product-image-preview-wrap" hidden>
+                        <img id="prod-image-preview" class="product-image-preview" alt="Vista previa del producto">
+                        <button type="button" id="btn-clear-prod-image" class="panel-action-btn">
+                            Quitar imagen
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group">
                     <label for="prod-description">Descripción (opcional)</label>
                     <textarea
                         id="prod-description"
@@ -727,6 +820,21 @@
                 </button>
             </header>
 
+            <div class="ticket-status-bar">
+                <div class="form-group">
+                    <label for="admin-ticket-status-select">Estado del ticket</label>
+                    <select id="admin-ticket-status-select" class="form-control">
+                        <option value="abierto">Abierto</option>
+                        <option value="en_revision">En revisión</option>
+                        <option value="respondido">Respondido</option>
+                        <option value="cerrado">Cerrado</option>
+                    </select>
+                </div>
+                <button type="button" id="btn-admin-update-ticket-status" class="panel-action-btn">
+                    Guardar estado
+                </button>
+            </div>
+
             <div id="admin-chat-loading" class="catalog-loading" hidden>
                 <span class="spinner-dark" aria-hidden="true"></span>
                 <span>Cargando mensajes...</span>
@@ -787,6 +895,14 @@
                 </button>
             </header>
             <div id="admin-blog-preview-content" class="blog-modal-content blog-rich-document"></div>
+            <footer class="blog-preview-footer">
+                <button type="button" id="btn-blog-preview-edit" class="blog-card-action-btn">
+                    Editar publicación
+                </button>
+                <button type="button" id="btn-blog-preview-toggle" class="blog-card-action-btn is-primary">
+                    Aprobar
+                </button>
+            </footer>
         </article>
     </div>
 

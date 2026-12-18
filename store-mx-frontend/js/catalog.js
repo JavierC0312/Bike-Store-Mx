@@ -11,6 +11,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const searchInput = document.getElementById('catalog-search');
     const categorySelect = document.getElementById('catalog-category');
+    const brandSelect = document.getElementById('catalog-brand');
+    const minPriceInput = document.getElementById('catalog-min-price');
+    const maxPriceInput = document.getElementById('catalog-max-price');
+    const inStockCheckbox = document.getElementById('catalog-in-stock');
     const sortSelect = document.getElementById('catalog-sort');
     const clearFiltersBtn = document.getElementById('catalog-clear-filters');
     const resetEmptyBtn = document.getElementById('catalog-reset-empty');
@@ -22,6 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const emptyEl = document.getElementById('catalog-empty');
     const emptyMsgEl = document.getElementById('catalog-empty-message');
     const gridEl = document.getElementById('catalog-grid');
+    const paginationEl = document.getElementById('catalog-pagination');
 
     if (!gridEl || !API || !Auth) return;
 
@@ -30,8 +35,12 @@ document.addEventListener('DOMContentLoaded', () => {
         currency: 'MXN'
     });
 
+    const POR_PAGINA = 9;
     let productos = [];
+    let categoriasCatalogo = [];
     let favoritosIds = new Set();
+    let paginaActual = 1;
+    let temporizadorConsulta = null;
 
     const normalizarTexto = (texto) => String(texto || '')
         .normalize('NFD')
@@ -309,14 +318,37 @@ document.addEventListener('DOMContentLoaded', () => {
     const obtenerProductosFiltrados = () => {
         const termino = normalizarTexto(searchInput.value);
         const categoriaSeleccionada = normalizarTexto(categorySelect.value);
+        const marcaSeleccionada = normalizarTexto(brandSelect ? brandSelect.value : '');
+        const minPrice = minPriceInput && minPriceInput.value !== '' ? Number(minPriceInput.value) : null;
+        const maxPrice = maxPriceInput && maxPriceInput.value !== '' ? Number(maxPriceInput.value) : null;
+        const soloDisponibles = Boolean(inStockCheckbox && inStockCheckbox.checked);
         const orden = sortSelect.value;
 
         const filtrados = productos.filter((producto) => {
             if (categoriaSeleccionada) {
                 const categoriaProducto = normalizarTexto(obtenerCategoriaProducto(producto));
-                if (categoriaProducto !== categoriaSeleccionada) {
+                if (categoriaProducto !== categoriaSeleccionada && !categoriaProducto.includes(categoriaSeleccionada)) {
                     return false;
                 }
+            }
+
+            if (marcaSeleccionada) {
+                const marcaProducto = normalizarTexto(producto.brand);
+                if (marcaProducto !== marcaSeleccionada) {
+                    return false;
+                }
+            }
+
+            const precio = Number(producto.price) || 0;
+            if (minPrice !== null && !Number.isNaN(minPrice) && precio < minPrice) {
+                return false;
+            }
+            if (maxPrice !== null && !Number.isNaN(maxPrice) && precio > maxPrice) {
+                return false;
+            }
+
+            if (soloDisponibles && (Number(producto.stock) || 0) <= 0) {
+                return false;
             }
 
             if (termino) {
@@ -349,16 +381,38 @@ document.addEventListener('DOMContentLoaded', () => {
         return filtrados;
     };
 
+    const sincronizarUrlFiltros = () => {
+        if (!window.history || typeof window.history.replaceState !== 'function') return;
+        const params = new URLSearchParams();
+        if (searchInput.value.trim()) params.set('q', searchInput.value.trim());
+        if (categorySelect.value) params.set('category', categorySelect.value);
+        if (brandSelect && brandSelect.value) params.set('brand', brandSelect.value);
+        if (minPriceInput && minPriceInput.value.trim() !== '') params.set('min_price', minPriceInput.value.trim());
+        if (maxPriceInput && maxPriceInput.value.trim() !== '') params.set('max_price', maxPriceInput.value.trim());
+        if (inStockCheckbox && inStockCheckbox.checked) params.set('stock', '1');
+        if (sortSelect.value && sortSelect.value !== 'recent') params.set('sort', sortSelect.value);
+        if (paginaActual > 1) params.set('page', String(paginaActual));
+
+        const query = params.toString();
+        const nuevaUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+        window.history.replaceState(null, '', nuevaUrl);
+    };
+
     const renderizarCatalogo = () => {
         const filtrados = obtenerProductosFiltrados();
         const total = productos.length;
 
         if (total === 0) {
             countEl.textContent = '0 productos disponibles';
-            emptyMsgEl.textContent = 'Aún no hay productos publicados en el catálogo.';
+            emptyMsgEl.textContent = 'No encontramos productos con los criterios seleccionados.';
             emptyEl.hidden = false;
             gridEl.replaceChildren();
+            if (paginationEl) {
+                paginationEl.hidden = true;
+                paginationEl.replaceChildren();
+            }
             window.StoreMX?.Charts?.renderizarCatalogo([]);
+            sincronizarUrlFiltros();
             return;
         }
 
@@ -368,23 +422,55 @@ document.addEventListener('DOMContentLoaded', () => {
             emptyMsgEl.textContent = 'Intenta con otra búsqueda o restablece los filtros para ver todo el catálogo.';
             emptyEl.hidden = false;
             gridEl.replaceChildren();
+            if (paginationEl) {
+                paginationEl.hidden = true;
+                paginationEl.replaceChildren();
+            }
             window.StoreMX?.Charts?.renderizarCatalogo([]);
+            sincronizarUrlFiltros();
             return;
         }
 
         emptyEl.hidden = true;
+        const paginado = UI && typeof UI.renderizarPaginacion === 'function'
+            ? UI.renderizarPaginacion(paginationEl, {
+                paginaActual,
+                totalElementos: filtrados.length,
+                porPagina: POR_PAGINA,
+                onCambiarPagina: (nuevaPagina) => {
+                    paginaActual = nuevaPagina;
+                    renderizarCatalogo();
+                    gridEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            })
+            : { inicio: 0, fin: filtrados.length, pagina: 1 };
+
+        paginaActual = paginado.pagina;
         const fragmento = document.createDocumentFragment();
-        filtrados.forEach((producto) => {
+        filtrados.slice(paginado.inicio, paginado.fin).forEach((producto) => {
             fragmento.appendChild(crearTarjetaProducto(producto));
         });
         gridEl.replaceChildren(fragmento);
         window.StoreMX?.Charts?.renderizarCatalogo(filtrados);
+        sincronizarUrlFiltros();
     };
 
     const sincronizarCategoriasDisponibles = () => {
+        const valorPrevio = categorySelect.value;
         const existentes = new Set(
             Array.from(categorySelect.options).map((opt) => normalizarTexto(opt.value))
         );
+
+        categoriasCatalogo.forEach((cat) => {
+            const nombreCategoria = String(cat?.name || '').trim();
+            const clave = normalizarTexto(nombreCategoria);
+            if (!clave || existentes.has(clave)) return;
+            existentes.add(clave);
+            const option = document.createElement('option');
+            option.value = nombreCategoria;
+            option.textContent = nombreCategoria;
+            categorySelect.appendChild(option);
+        });
 
         productos.forEach((producto) => {
             const nombreCategoria = obtenerCategoriaProducto(producto);
@@ -397,6 +483,48 @@ document.addEventListener('DOMContentLoaded', () => {
             option.textContent = nombreCategoria;
             categorySelect.appendChild(option);
         });
+
+        if (valorPrevio) {
+            categorySelect.value = valorPrevio;
+        }
+    };
+
+    const sincronizarMarcasDisponibles = () => {
+        if (!brandSelect) return;
+        const valorPrevio = brandSelect.value;
+        const existentes = new Set(
+            Array.from(brandSelect.options).map((opt) => normalizarTexto(opt.value))
+        );
+
+        productos.forEach((producto) => {
+            const marca = String(producto?.brand || '').trim();
+            const clave = normalizarTexto(marca);
+            if (!clave || existentes.has(clave)) return;
+            existentes.add(clave);
+            const option = document.createElement('option');
+            option.value = marca;
+            option.textContent = marca;
+            brandSelect.appendChild(option);
+        });
+
+        if (valorPrevio) {
+            brandSelect.value = valorPrevio;
+        }
+    };
+
+    const seleccionarCategoriaDesdeUrl = (categoriaParam) => {
+        const objetivo = normalizarTexto(categoriaParam);
+        if (!objetivo) return;
+        const opciones = Array.from(categorySelect.options);
+        const exacta = opciones.find((opt) => normalizarTexto(opt.value) === objetivo);
+        if (exacta) {
+            categorySelect.value = exacta.value;
+            return;
+        }
+        const parcial = opciones.find((opt) => opt.value && normalizarTexto(opt.value).includes(objetivo));
+        if (parcial) {
+            categorySelect.value = parcial.value;
+        }
     };
 
     const cargarFavoritosUsuario = async () => {
@@ -418,24 +546,73 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const cargarCatalogo = async () => {
+    const construirEndpointProductos = () => {
+        const params = new URLSearchParams();
+        if (brandSelect && brandSelect.value) {
+            params.set('brand', brandSelect.value);
+        }
+        if (minPriceInput && minPriceInput.value.trim() !== '') {
+            params.set('min_price', minPriceInput.value.trim());
+        }
+        if (maxPriceInput && maxPriceInput.value.trim() !== '') {
+            params.set('max_price', maxPriceInput.value.trim());
+        }
+        const qs = params.toString();
+        return qs ? `/products?${qs}` : '/products';
+    };
+
+    const cargarCatalogo = async ({ filtrosIniciales = null, usarCacheBase = true } = {}) => {
         loadingEl.hidden = false;
         emptyEl.hidden = true;
         limpiarFeedback();
 
         try {
-            const [resProductos] = await Promise.all([
-                API.get('/products', { conAuth: false, cacheTtlMs: 60000 }),
+            const endpointProductos = construirEndpointProductos();
+            const esBase = endpointProductos === '/products';
+
+            const promesas = [
+                API.get(endpointProductos, {
+                    conAuth: false,
+                    cacheTtlMs: esBase && usarCacheBase ? 60000 : 0
+                }),
                 cargarFavoritosUsuario()
-            ]);
+            ];
+            if (categoriasCatalogo.length === 0) {
+                promesas.push(
+                    API.get('/products/categories', { conAuth: false, cacheTtlMs: 60000 }).catch(() => ({ data: [] }))
+                );
+            }
+
+            const resultados = await Promise.all(promesas);
+            const resProductos = resultados[0];
+            if (resultados[2]) {
+                categoriasCatalogo = Array.isArray(resultados[2]?.data) ? resultados[2].data : [];
+            }
 
             productos = Array.isArray(resProductos?.data) ? resProductos.data : [];
             sincronizarCategoriasDisponibles();
+            sincronizarMarcasDisponibles();
+
+            if (filtrosIniciales) {
+                if (filtrosIniciales.q) searchInput.value = filtrosIniciales.q;
+                if (filtrosIniciales.category) seleccionarCategoriaDesdeUrl(filtrosIniciales.category);
+                if (filtrosIniciales.brand && brandSelect) brandSelect.value = filtrosIniciales.brand;
+                if (filtrosIniciales.min_price && minPriceInput) minPriceInput.value = filtrosIniciales.min_price;
+                if (filtrosIniciales.max_price && maxPriceInput) maxPriceInput.value = filtrosIniciales.max_price;
+                if (filtrosIniciales.stock === '1' && inStockCheckbox) inStockCheckbox.checked = true;
+                if (filtrosIniciales.sort) sortSelect.value = filtrosIniciales.sort;
+                if (filtrosIniciales.page) paginaActual = Math.max(1, Number(filtrosIniciales.page) || 1);
+            }
+
             renderizarCatalogo();
         } catch (error) {
             productos = [];
             countEl.textContent = 'No se pudo cargar el catálogo';
             gridEl.replaceChildren();
+            if (paginationEl) {
+                paginationEl.hidden = true;
+                paginationEl.replaceChildren();
+            }
             const mensaje = error instanceof TypeError
                 ? 'No pudimos conectar con el servidor. Verifica que la API esté activa en el puerto 3000.'
                 : (error.message || 'Ocurrió un error al consultar el catálogo.');
@@ -445,21 +622,69 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    const recargarDesdeServidor = () => {
+        paginaActual = 1;
+        clearTimeout(temporizadorConsulta);
+        temporizadorConsulta = setTimeout(() => {
+            cargarCatalogo({ usarCacheBase: false });
+        }, 220);
+    };
+
     const limpiarFiltros = () => {
+        const habiaFiltroServidor = Boolean(
+            (brandSelect && brandSelect.value) ||
+            (minPriceInput && minPriceInput.value.trim() !== '') ||
+            (maxPriceInput && maxPriceInput.value.trim() !== '')
+        );
         searchInput.value = '';
         categorySelect.value = '';
+        if (brandSelect) brandSelect.value = '';
+        if (minPriceInput) minPriceInput.value = '';
+        if (maxPriceInput) maxPriceInput.value = '';
+        if (inStockCheckbox) inStockCheckbox.checked = false;
         sortSelect.value = 'recent';
-        renderizarCatalogo();
+        paginaActual = 1;
+
+        if (habiaFiltroServidor) {
+            cargarCatalogo({ usarCacheBase: true });
+        } else {
+            renderizarCatalogo();
+        }
     };
 
     // Eventos de filtros
     filtersForm.addEventListener('submit', (event) => {
         event.preventDefault();
+        paginaActual = 1;
+        cargarCatalogo({ usarCacheBase: false });
+    });
+    searchInput.addEventListener('input', () => {
+        paginaActual = 1;
         renderizarCatalogo();
     });
-    searchInput.addEventListener('input', renderizarCatalogo);
-    categorySelect.addEventListener('change', renderizarCatalogo);
-    sortSelect.addEventListener('change', renderizarCatalogo);
+    categorySelect.addEventListener('change', () => {
+        paginaActual = 1;
+        renderizarCatalogo();
+    });
+    if (brandSelect) {
+        brandSelect.addEventListener('change', recargarDesdeServidor);
+    }
+    if (minPriceInput) {
+        minPriceInput.addEventListener('input', recargarDesdeServidor);
+    }
+    if (maxPriceInput) {
+        maxPriceInput.addEventListener('input', recargarDesdeServidor);
+    }
+    if (inStockCheckbox) {
+        inStockCheckbox.addEventListener('change', () => {
+            paginaActual = 1;
+            renderizarCatalogo();
+        });
+    }
+    sortSelect.addEventListener('change', () => {
+        paginaActual = 1;
+        renderizarCatalogo();
+    });
     clearFiltersBtn.addEventListener('click', limpiarFiltros);
     resetEmptyBtn.addEventListener('click', limpiarFiltros);
 
@@ -468,14 +693,18 @@ document.addEventListener('DOMContentLoaded', () => {
         renderizarCatalogo();
     });
 
-    // Aplicar filtros iniciales desde query params si existen (?category=... o ?q=...)
+    // Aplicar filtros iniciales desde query params tras cargar categorías/marcas
     const paramsUrl = new URLSearchParams(window.location.search);
-    if (paramsUrl.get('q')) {
-        searchInput.value = paramsUrl.get('q');
-    }
-    if (paramsUrl.get('category')) {
-        categorySelect.value = paramsUrl.get('category');
-    }
+    const filtrosUrl = {
+        q: paramsUrl.get('q') || '',
+        category: paramsUrl.get('category') || '',
+        brand: paramsUrl.get('brand') || '',
+        min_price: paramsUrl.get('min_price') || '',
+        max_price: paramsUrl.get('max_price') || '',
+        stock: paramsUrl.get('stock') || '',
+        sort: paramsUrl.get('sort') || '',
+        page: paramsUrl.get('page') || ''
+    };
 
-    cargarCatalogo();
+    cargarCatalogo({ filtrosIniciales: filtrosUrl });
 });

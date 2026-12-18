@@ -223,6 +223,44 @@ const addProductReview = async (productId, userId, reviewData = {}) => {
     return normalizarResena(created);
 };
 
+const generarSlugCategoria = (nombre) => {
+    return String(nombre || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+};
+
+const fetchCategories = async () => {
+    return await productRepository.getAllCategories();
+};
+
+const addCategory = async (categoryData = {}) => {
+    const name = String(categoryData.name || '').trim();
+    if (name.length < 2 || name.length > 80) {
+        throw crearError('El nombre de la categoría debe tener entre 2 y 80 caracteres.', 400);
+    }
+    const slugBase = String(categoryData.slug || '').trim() || generarSlugCategoria(name);
+    const slug = generarSlugCategoria(slugBase);
+    if (!slug) {
+        throw crearError('El identificador (slug) de la categoría no es válido.', 400);
+    }
+    return await productRepository.createCategory({
+        name,
+        slug,
+        parent_id: categoryData.parent_id || null
+    });
+};
+
+const removeCategory = async (categoryId) => {
+    const idNum = Number(categoryId);
+    if (!Number.isInteger(idNum) || idNum <= 0) {
+        throw crearError('ID de categoría inválido.', 400);
+    }
+    return await productRepository.deleteCategory(idNum);
+};
+
 module.exports = {
     fetchCatalog,
     fetchProductById,
@@ -230,5 +268,8 @@ module.exports = {
     editProduct,
     removeProduct,
     fetchProductReviews,
-    addProductReview
+    addProductReview,
+    fetchCategories,
+    addCategory,
+    removeCategory
 };

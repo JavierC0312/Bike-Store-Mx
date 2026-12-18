@@ -31,6 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const statTicketsOpen = document.getElementById('stat-tickets-open');
     const statClientsCount = document.getElementById('stat-clients-count');
     const statBlogCount = document.getElementById('stat-blog-count');
+    const statBlogPending = document.getElementById('stat-blog-pending');
 
     // Pestañas
     const tabButtons = Array.from(document.querySelectorAll('.panel-tab'));
@@ -58,6 +59,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const modalStatusEl = document.getElementById('seller-modal-status');
     const modalTitleEl = document.getElementById('seller-modal-title');
     const modalMetaEl = document.getElementById('seller-modal-meta');
+    const ticketStatusSelectEl = document.getElementById('seller-ticket-status-select');
+    const updateTicketStatusBtn = document.getElementById('btn-seller-update-ticket-status');
     const chatLoadingEl = document.getElementById('seller-chat-loading');
     const chatMessagesEl = document.getElementById('seller-chat-messages');
     const closedNoticeEl = document.getElementById('seller-ticket-closed-notice');
@@ -67,6 +70,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const sendReplyBtn = document.getElementById('btn-seller-send-reply');
 
     // Pedidos
+    const refreshOrdersBtn = document.getElementById('btn-seller-refresh-orders');
+    const orderSearchInput = document.getElementById('seller-order-search');
+    const orderQuickSelect = document.getElementById('seller-order-quick-select');
+    const orderSelectedSummaryEl = document.getElementById('seller-order-selected-summary');
     const orderForm = document.getElementById('seller-order-form');
     const orderFeedbackEl = document.getElementById('seller-order-feedback');
     const orderIdInput = document.getElementById('seller-order-id');
@@ -74,6 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const orderStatusSelect = document.getElementById('seller-order-status');
     const orderStatusError = document.getElementById('seller-order-status-error');
     const orderTrackingInput = document.getElementById('seller-order-tracking');
+    const generateTrackingBtn = document.getElementById('btn-seller-generate-tracking');
     const updateOrderBtn = document.getElementById('btn-update-order');
     const ordersEmptyEl = document.getElementById('seller-orders-empty');
     const ordersTableWrap = document.getElementById('seller-orders-table-wrap');
@@ -178,6 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let filtroTicketActivo = 'todos';
     let ticketActivo = null;
     let mensajesActivos = [];
+    let pedidosVendedor = [];
     let misPostsServidor = [];
     let paginaBlog = 1;
     let ultimoElementoEnfocado = null;
@@ -269,10 +278,76 @@ document.addEventListener('DOMContentLoaded', () => {
                 .map(String)
         );
 
+        const aprobadosBlog = misPostsServidor.filter((p) => Boolean(p.is_approved)).length;
+        const pendientesBlog = misPostsServidor.filter((p) => !p.is_approved).length;
+
         statTicketsTotal.textContent = String(tickets.length);
         statTicketsOpen.textContent = String(abiertos);
         statClientsCount.textContent = String(clientesUnicos.size);
-        statBlogCount.textContent = String(misPostsServidor.length);
+        statBlogCount.textContent = String(aprobadosBlog);
+        if (statBlogPending) {
+            statBlogPending.textContent = String(pendientesBlog);
+        }
+    };
+
+    const formatearFolioCorto = (id) => {
+        const texto = String(id || '').trim();
+        if (texto.length <= 12) return texto;
+        return texto.slice(0, 8);
+    };
+
+    const copiarTextoPortapapeles = async (texto, mensajeOk = 'ID copiado al portapapeles.') => {
+        const valor = String(texto || '').trim();
+        if (!valor) return;
+        try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(valor);
+            } else {
+                const tmp = document.createElement('textarea');
+                tmp.value = valor;
+                tmp.setAttribute('readonly', '');
+                tmp.className = 'sr-only';
+                document.body.appendChild(tmp);
+                tmp.select();
+                document.execCommand('copy');
+                tmp.remove();
+            }
+            notificar(mensajeOk, 'success');
+        } catch {
+            notificar('No se pudo copiar el identificador automáticamente.', 'error');
+        }
+    };
+
+    const renderizarContenidoMensaje = (contenedor, rawContent) => {
+        const textoCrudo = String(rawContent || '');
+        const regexImg = /\[\[IMG:(data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+)\]\]/g;
+        let ultimoIndice = 0;
+        let coincidencia;
+
+        while ((coincidencia = regexImg.exec(textoCrudo)) !== null) {
+            const fragmentoTexto = textoCrudo.slice(ultimoIndice, coincidencia.index).trim();
+            if (fragmentoTexto) {
+                const p = document.createElement('p');
+                p.className = 'chat-bubble-text';
+                p.textContent = fragmentoTexto;
+                contenedor.appendChild(p);
+            }
+            const img = document.createElement('img');
+            img.className = 'chat-attachment-image';
+            img.src = coincidencia[1];
+            img.alt = 'Imagen adjunta del ticket';
+            img.loading = 'lazy';
+            contenedor.appendChild(img);
+            ultimoIndice = coincidencia.index + coincidencia[0].length;
+        }
+
+        const restante = textoCrudo.slice(ultimoIndice).trim();
+        if (restante || contenedor.childNodes.length === 0) {
+            const p = document.createElement('p');
+            p.className = 'chat-bubble-text';
+            p.textContent = restante;
+            contenedor.appendChild(p);
+        }
     };
 
     // ================= TICKETS Y CHAT =================
@@ -313,11 +388,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             meta.append(remitente, fecha);
 
-            const texto = document.createElement('p');
-            texto.className = 'chat-bubble-text';
-            texto.textContent = msg.content || '';
+            const bodyWrap = document.createElement('div');
+            bodyWrap.className = 'chat-bubble-body';
+            renderizarContenidoMensaje(bodyWrap, msg.content);
 
-            bubble.append(meta, texto);
+            bubble.append(meta, bodyWrap);
             fragmento.appendChild(bubble);
         });
 
@@ -353,18 +428,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
         modalStatusEl.className = `order-status-badge ${infoEstado.clase}`;
         modalStatusEl.textContent = infoEstado.etiqueta;
-        modalTitleEl.textContent = ticket.subject || `Ticket #${ticket.id}`;
+        modalTitleEl.textContent = ticket.subject || `Ticket #${formatearFolioCorto(ticket.id)}`;
+
+        const estadoActualNorm = normalizarTexto(ticket.status || 'abierto').replace(/\s+/g, '_');
+        if (ticketStatusSelectEl) {
+            const tieneOpcion = Array.from(ticketStatusSelectEl.options).some(
+                (opt) => opt.value === estadoActualNorm
+            );
+            ticketStatusSelectEl.value = tieneOpcion ? estadoActualNorm : '';
+        }
 
         const nombreCliente = ticket?.users?.first_name || 'Cliente';
         const correoCliente = ticket?.users?.email || 'Sin correo';
 
         const folioSpan = document.createElement('span');
-        folioSpan.textContent = `Folio #${ticket.id}`;
+        folioSpan.textContent = `Folio #${formatearFolioCorto(ticket.id)}`;
+        folioSpan.title = String(ticket.id);
+        const copyModalBtn = document.createElement('button');
+        copyModalBtn.type = 'button';
+        copyModalBtn.className = 'ticket-copy-btn';
+        copyModalBtn.textContent = 'Copiar ID';
+        copyModalBtn.addEventListener('click', () => copiarTextoPortapapeles(ticket.id, 'ID del ticket copiado.'));
         const clienteSpan = document.createElement('span');
         clienteSpan.textContent = `Cliente: ${nombreCliente} (${correoCliente})`;
         const fechaSpan = document.createElement('span');
         fechaSpan.textContent = formatearFecha(ticket.created_at);
-        modalMetaEl.replaceChildren(folioSpan, clienteSpan, fechaSpan);
+        modalMetaEl.replaceChildren(folioSpan, copyModalBtn, clienteSpan, fechaSpan);
 
         limpiarBanner(replyFeedbackEl);
         replyFormEl.reset();
@@ -399,9 +488,21 @@ document.addEventListener('DOMContentLoaded', () => {
         header.className = 'ticket-card-header';
 
         const titleWrap = document.createElement('div');
+        const folioRow = document.createElement('div');
+        folioRow.className = 'ticket-folio-row';
+
         const folio = document.createElement('span');
         folio.className = 'ticket-card-folio';
-        folio.textContent = `Ticket #${ticket.id}`;
+        folio.textContent = `Ticket #${formatearFolioCorto(ticket.id)}`;
+        folio.title = String(ticket.id);
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'ticket-copy-btn';
+        copyBtn.textContent = 'Copiar ID';
+        copyBtn.addEventListener('click', () => copiarTextoPortapapeles(ticket.id, 'ID del ticket copiado.'));
+
+        folioRow.append(folio, copyBtn);
 
         const subject = document.createElement('h3');
         subject.className = 'ticket-card-subject';
@@ -413,7 +514,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const correo = ticket?.users?.email ? ` · ${ticket.users.email}` : '';
         clienteInfo.textContent = `Cliente: ${nombre}${correo}`;
 
-        titleWrap.append(folio, subject, clienteInfo);
+        titleWrap.append(folioRow, subject, clienteInfo);
 
         const badge = document.createElement('span');
         badge.className = `order-status-badge ${infoEstado.clase}`;
@@ -525,7 +626,189 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // ================= PEDIDOS (ACTUALIZACIÓN DE ESTADO) =================
+    // ================= PEDIDOS (SELECCIÓN Y ACTUALIZACIÓN DE ESTADO) =================
+    const formateadorPrecio = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN'
+    });
+
+    const obtenerNombreClientePedido = (pedido) => {
+        const u = pedido?.users;
+        if (u) {
+            const nombreCompleto = `${u.first_name || ''} ${u.last_name || ''}`.trim();
+            if (nombreCompleto) return nombreCompleto;
+            if (u.email) return u.email;
+        }
+        return pedido?.user_id
+            ? `Cliente ${String(pedido.user_id).slice(0, 8)}`
+            : 'Cliente';
+    };
+
+    const generarCodigoSeguimiento = () => {
+        const ahora = new Date();
+        const yyyy = String(ahora.getFullYear());
+        const mm = String(ahora.getMonth() + 1).padStart(2, '0');
+        const dd = String(ahora.getDate()).padStart(2, '0');
+        const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let sufijo = '';
+
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+            const valores = new Uint32Array(6);
+            window.crypto.getRandomValues(valores);
+            for (let i = 0; i < valores.length; i += 1) {
+                sufijo += alfabeto[valores[i] % alfabeto.length];
+            }
+        } else {
+            for (let i = 0; i < 6; i += 1) {
+                sufijo += alfabeto[Math.floor(Math.random() * alfabeto.length)];
+            }
+        }
+
+        return `BSMX-${yyyy}${mm}${dd}-${sufijo}`;
+    };
+
+    const sincronizarSelectEstadoPedido = (estadoCrudo) => {
+        const clave = normalizarTexto(estadoCrudo || '');
+        const existe = Array.from(orderStatusSelect.options).some((opt) => opt.value === clave);
+        orderStatusSelect.value = existe ? clave : '';
+    };
+
+    const renderizarResumenPedido = (pedido) => {
+        if (!orderSelectedSummaryEl) return;
+        if (!pedido) {
+            orderSelectedSummaryEl.replaceChildren();
+            orderSelectedSummaryEl.hidden = true;
+            return;
+        }
+
+        const estadoInfo = obtenerInfoPedido(pedido.status);
+        const top = document.createElement('div');
+        top.className = 'order-selected-summary-top';
+
+        const folio = document.createElement('span');
+        folio.className = 'order-selected-folio';
+        folio.textContent = `Folio: ${pedido.id}`;
+
+        const badge = document.createElement('span');
+        badge.className = `order-status-badge ${estadoInfo.clase}`;
+        badge.textContent = estadoInfo.etiqueta;
+
+        top.append(folio, badge);
+
+        const meta = document.createElement('div');
+        meta.className = 'order-selected-meta';
+
+        const clienteEl = document.createElement('div');
+        clienteEl.textContent = `Cliente: ${obtenerNombreClientePedido(pedido)}`;
+
+        const totalEl = document.createElement('div');
+        totalEl.textContent = `Total: ${formateadorPrecio.format(Number(pedido.total_amount) || 0)}`;
+
+        const fechaEl = document.createElement('div');
+        fechaEl.textContent = `Fecha: ${formatearFecha(pedido.created_at)}`;
+
+        const rastreoEl = document.createElement('div');
+        rastreoEl.textContent = `Seguimiento actual: ${pedido.tracking_code || 'Sin código'}`;
+
+        meta.append(clienteEl, totalEl, fechaEl, rastreoEl);
+        orderSelectedSummaryEl.replaceChildren(top, meta);
+
+        if (Array.isArray(pedido.order_items) && pedido.order_items.length > 0) {
+            const detalle = document.createElement('div');
+            detalle.className = 'order-selected-items';
+            const resumenProductos = pedido.order_items
+                .map((item) => `${item.quantity || 1}x ${item?.products?.name || 'Producto'}`)
+                .join(', ');
+            detalle.textContent = `Artículos: ${resumenProductos}`;
+            orderSelectedSummaryEl.appendChild(detalle);
+        }
+
+        orderSelectedSummaryEl.hidden = false;
+    };
+
+    const renderizarSelectorPedidos = () => {
+        if (!orderQuickSelect) return;
+        const termino = normalizarTexto(orderSearchInput ? orderSearchInput.value : '');
+        const idActual = orderIdInput ? orderIdInput.value.trim() : '';
+
+        const filtrados = pedidosVendedor.filter((pedido) => {
+            if (!termino) return true;
+            const texto = normalizarTexto(
+                `${pedido.id || ''} ${obtenerNombreClientePedido(pedido)} ${pedido?.users?.email || ''} ${pedido.status || ''} ${pedido.tracking_code || ''}`
+            );
+            return texto.includes(termino);
+        });
+
+        const opciones = [];
+        const opcionBase = document.createElement('option');
+        opcionBase.value = '';
+        if (pedidosVendedor.length === 0) {
+            opcionBase.textContent = 'No hay pedidos registrados';
+        } else if (filtrados.length === 0) {
+            opcionBase.textContent = 'Sin coincidencias para la búsqueda';
+        } else {
+            opcionBase.textContent = `Selecciona un pedido (${filtrados.length} disponibles)...`;
+        }
+        opciones.push(opcionBase);
+
+        filtrados.forEach((pedido) => {
+            const opcion = document.createElement('option');
+            opcion.value = String(pedido.id);
+            const info = obtenerInfoPedido(pedido.status);
+            const monto = formateadorPrecio.format(Number(pedido.total_amount) || 0);
+            opcion.textContent = `#${formatearFolioCorto(pedido.id)} · ${obtenerNombreClientePedido(pedido)} · ${monto} · ${info.etiqueta}`;
+            opciones.push(opcion);
+        });
+
+        orderQuickSelect.replaceChildren(...opciones);
+        if (idActual && filtrados.some((p) => String(p.id) === idActual)) {
+            orderQuickSelect.value = idActual;
+        }
+    };
+
+    const seleccionarPedidoPorId = (orderId, { rellenarCampos = true } = {}) => {
+        const idLimpio = String(orderId || '').trim();
+        const encontrado = pedidosVendedor.find((p) => String(p.id) === idLimpio) || null;
+        renderizarResumenPedido(encontrado);
+
+        if (orderQuickSelect) {
+            const existeEnOpciones = Array.from(orderQuickSelect.options).some(
+                (opt) => opt.value === idLimpio
+            );
+            orderQuickSelect.value = existeEnOpciones ? idLimpio : '';
+        }
+
+        if (encontrado && rellenarCampos) {
+            orderIdInput.value = String(encontrado.id);
+            marcarErrorCampo(orderIdInput, orderIdError, '');
+            sincronizarSelectEstadoPedido(encontrado.status);
+            marcarErrorCampo(orderStatusSelect, orderStatusError, '');
+            orderTrackingInput.value = encontrado.tracking_code || '';
+            limpiarBanner(orderFeedbackEl);
+        }
+    };
+
+    const cargarPedidos = async () => {
+        if (orderQuickSelect && pedidosVendedor.length === 0) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'Cargando pedidos recientes...';
+            orderQuickSelect.replaceChildren(opt);
+        }
+
+        try {
+            const res = await API.get('/orders');
+            pedidosVendedor = Array.isArray(res?.data) ? res.data : [];
+            renderizarSelectorPedidos();
+            if (orderIdInput && orderIdInput.value.trim()) {
+                seleccionarPedidoPorId(orderIdInput.value, { rellenarCampos: false });
+            }
+        } catch {
+            pedidosVendedor = [];
+            renderizarSelectorPedidos();
+        }
+    };
+
     const leerHistorialPedidos = () => {
         try {
             const raw = localStorage.getItem(CLAVE_ORDENES_VENDEDOR);
@@ -579,8 +862,9 @@ document.addEventListener('DOMContentLoaded', () => {
             loadBtn.textContent = 'Cargar';
             loadBtn.addEventListener('click', () => {
                 orderIdInput.value = String(item.id);
-                orderStatusSelect.value = item.status;
+                sincronizarSelectEstadoPedido(item.status);
                 orderTrackingInput.value = item.trackingCode || '';
+                seleccionarPedidoPorId(item.id, { rellenarCampos: false });
                 orderIdInput.focus();
             });
             tdAction.appendChild(loadBtn);
@@ -985,6 +1269,48 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     modalCloseBtn.addEventListener('click', cerrarModalChat);
+    if (updateTicketStatusBtn && ticketStatusSelectEl) {
+        updateTicketStatusBtn.addEventListener('click', async () => {
+            if (!ticketActivo) return;
+            const nuevoEstado = ticketStatusSelectEl.value;
+            if (!nuevoEstado) {
+                mostrarBanner(replyFeedbackEl, 'Selecciona un estado válido para el ticket.', 'error');
+                return;
+            }
+            const textoPrev = updateTicketStatusBtn.textContent;
+            updateTicketStatusBtn.disabled = true;
+            updateTicketStatusBtn.textContent = 'Guardando...';
+            limpiarBanner(replyFeedbackEl);
+
+            try {
+                const res = await API.patch(
+                    `/tickets/${encodeURIComponent(ticketActivo.id)}/status`,
+                    { status: nuevoEstado }
+                );
+                const actualizado = res?.data?.status || nuevoEstado;
+                ticketActivo.status = actualizado;
+                tickets = tickets.map((t) =>
+                    String(t.id) === String(ticketActivo.id) ? { ...t, status: actualizado } : t
+                );
+                const infoEstado = obtenerInfoTicket(actualizado);
+                const estaCerrado = normalizarTexto(actualizado) === 'cerrado';
+                modalStatusEl.className = `order-status-badge ${infoEstado.clase}`;
+                modalStatusEl.textContent = infoEstado.etiqueta;
+                closedNoticeEl.hidden = !estaCerrado;
+                replyFormEl.hidden = estaCerrado;
+                actualizarKPIs();
+                renderizarTickets();
+                notificar(`Ticket actualizado a "${infoEstado.etiqueta}".`, 'success');
+            } catch (error) {
+                const msg = error?.message || 'No se pudo actualizar el estado del ticket.';
+                mostrarBanner(replyFeedbackEl, msg, 'error');
+                notificar(msg, 'error');
+            } finally {
+                updateTicketStatusBtn.disabled = false;
+                updateTicketStatusBtn.textContent = textoPrev;
+            }
+        });
+    }
     modalBackdrop.addEventListener('click', (event) => {
         if (event.target === modalBackdrop) {
             cerrarModalChat();
@@ -992,9 +1318,32 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Formulario de actualización de pedido
+    if (refreshOrdersBtn) {
+        refreshOrdersBtn.addEventListener('click', () => cargarPedidos());
+    }
+    if (orderSearchInput) {
+        orderSearchInput.addEventListener('input', renderizarSelectorPedidos);
+    }
+    if (orderQuickSelect) {
+        orderQuickSelect.addEventListener('change', () => {
+            if (orderQuickSelect.value) {
+                seleccionarPedidoPorId(orderQuickSelect.value, { rellenarCampos: true });
+            } else {
+                renderizarResumenPedido(null);
+            }
+        });
+    }
+    if (generateTrackingBtn) {
+        generateTrackingBtn.addEventListener('click', () => {
+            orderTrackingInput.value = generarCodigoSeguimiento();
+            orderTrackingInput.focus();
+            notificar('Código de seguimiento generado. Pulsa "Actualizar pedido" para guardarlo.', 'info');
+        });
+    }
     orderIdInput.addEventListener('input', () => {
         marcarErrorCampo(orderIdInput, orderIdError, '');
         limpiarBanner(orderFeedbackEl);
+        seleccionarPedidoPorId(orderIdInput.value, { rellenarCampos: false });
     });
     orderStatusSelect.addEventListener('change', () => {
         marcarErrorCampo(orderStatusSelect, orderStatusError, '');
@@ -1018,6 +1367,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             guardarHistorialPedidos(historial);
             renderizarHistorialPedidos();
+            await cargarPedidos();
 
             mostrarBanner(
                 orderFeedbackEl,
@@ -1333,6 +1683,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     renderizarHistorialPedidos();
+    cargarPedidos();
     cargarTickets();
     cargarBlog().then(restaurarBorradorRecuperacion);
 });

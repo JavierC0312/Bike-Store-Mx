@@ -70,9 +70,18 @@
                         </div>
                     </div>
 
-                    <p id="cart-shipping-note" class="cart-summary-note">
-                        Envío gratuito en pedidos desde $1,500.00 MXN dentro de México.
-                    </p>
+                    <div class="shipping-progress-wrap">
+                        <progress
+                            id="cart-shipping-bar"
+                            class="shipping-progress-bar"
+                            max="1500"
+                            value="0"
+                            aria-label="Progreso hacia envío gratuito"
+                        ></progress>
+                        <p id="cart-shipping-note" class="cart-summary-note">
+                            Envío gratuito en pedidos desde $1,500.00 MXN dentro de México.
+                        </p>
+                    </div>
 
                     <a id="btn-cart-action" class="btn-block cart-checkout-btn" href="checkout.html">
                         Proceder al pago

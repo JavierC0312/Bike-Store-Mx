@@ -156,7 +156,8 @@
                         backgroundColor: obtenerCssColor('--verde-premium', PALETA.verdePremium),
                         borderColor: obtenerCssColor('--verde-bosque', PALETA.verdeBosque),
                         borderWidth: 1,
-                        borderRadius: 4
+                        borderRadius: 4,
+                        maxBarThickness: 72
                     }]
                 },
                 options: {
@@ -199,13 +200,15 @@
                             label: 'Disponibles',
                             data: disponibles,
                             backgroundColor: obtenerCssColor('--verde-premium', PALETA.verdePremium),
-                            borderRadius: 4
+                            borderRadius: 4,
+                            maxBarThickness: 72
                         },
                         {
                             label: 'Agotados',
                             data: agotados,
                             backgroundColor: obtenerCssColor('--rojo-acento', PALETA.rojoAcento),
-                            borderRadius: 4
+                            borderRadius: 4,
+                            maxBarThickness: 72
                         }
                     ]
                 },

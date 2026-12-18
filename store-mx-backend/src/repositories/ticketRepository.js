@@ -55,4 +55,16 @@ const getMessagesByTicket = async (ticketId) => {
     return data;
 };
 
-module.exports = { createTicket, getTickets, getTicketById, addMessage, getMessagesByTicket };
+const updateTicketStatus = async (ticketId, status) => {
+    const { data, error } = await supabase
+        .from('tickets')
+        .update({ status })
+        .eq('id', ticketId)
+        .select('id, user_id, assigned_to, subject, status, created_at')
+        .single();
+
+    if (error || !data) throw new Error('No se pudo actualizar el estado del ticket.');
+    return data;
+};
+
+module.exports = { createTicket, getTickets, getTicketById, addMessage, getMessagesByTicket, updateTicketStatus };

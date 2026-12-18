@@ -39,8 +39,12 @@
                     <strong id="stat-clients-count" class="stat-value">0</strong>
                 </article>
                 <article class="stat-card stat-card-accent">
-                    <span class="stat-label">Artículos publicados</span>
+                    <span class="stat-label">Artículos aprobados</span>
                     <strong id="stat-blog-count" class="stat-value">0</strong>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Artículos en revisión</span>
+                    <strong id="stat-blog-pending" class="stat-value">0</strong>
                 </article>
             </div>
 
@@ -154,10 +158,42 @@
             >
                 <div class="panel-split">
                     <section class="panel-card" aria-labelledby="seller-order-form-title">
-                        <h2 id="seller-order-form-title" class="support-panel-title">Actualizar estado de pedido</h2>
-                        <p class="support-panel-subtitle">
-                            Ingresa el ID del pedido del cliente, selecciona su nuevo estado y agrega la guía de rastreo si aplica.
-                        </p>
+                        <div class="panel-toolbar">
+                            <div>
+                                <h2 id="seller-order-form-title" class="support-panel-title">Actualizar estado de pedido</h2>
+                                <p class="support-panel-subtitle">
+                                    Selecciona un pedido reciente para cargarlo al instante o ingresa su ID manualmente.
+                                </p>
+                            </div>
+                            <button type="button" id="btn-seller-refresh-orders" class="catalog-clear-btn">
+                                Actualizar
+                            </button>
+                        </div>
+
+                        <div class="order-quick-picker">
+                            <div class="form-group">
+                                <label for="seller-order-search">Buscar pedido (folio, cliente, estado o rastreo)</label>
+                                <input
+                                    type="search"
+                                    id="seller-order-search"
+                                    class="form-control"
+                                    placeholder="Ej. Ana, enviado, BSMX o primeros dígitos..."
+                                >
+                            </div>
+                            <div class="form-group">
+                                <label for="seller-order-quick-select">Selector rápido de pedidos</label>
+                                <select id="seller-order-quick-select" class="form-control">
+                                    <option value="">Cargando pedidos recientes...</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div
+                            id="seller-order-selected-summary"
+                            class="order-selected-summary"
+                            aria-live="polite"
+                            hidden
+                        ></div>
 
                         <div id="seller-order-feedback" class="alert-banner" role="status" aria-live="polite"></div>
 
@@ -169,7 +205,7 @@
                                     id="seller-order-id"
                                     class="form-control"
                                     required
-                                    placeholder="Ej. 104 o UUID del pedido"
+                                    placeholder="Se llena al seleccionar arriba o pega un UUID"
                                     aria-describedby="seller-order-id-error"
                                 >
                                 <small id="seller-order-id-error" class="field-error"></small>
@@ -196,13 +232,26 @@
 
                             <div class="form-group">
                                 <label for="seller-order-tracking">Código de seguimiento (opcional)</label>
-                                <input
-                                    type="text"
-                                    id="seller-order-tracking"
-                                    class="form-control"
-                                    maxlength="80"
-                                    placeholder="Ej. MX-TRACK-90812"
-                                >
+                                <div class="input-with-action">
+                                    <input
+                                        type="text"
+                                        id="seller-order-tracking"
+                                        class="form-control"
+                                        maxlength="80"
+                                        placeholder="Ej. BSMX-20261218-A1B2C3"
+                                        aria-describedby="seller-order-tracking-hint"
+                                    >
+                                    <button
+                                        type="button"
+                                        id="btn-seller-generate-tracking"
+                                        class="panel-action-btn tracking-generate-btn"
+                                    >
+                                        Generar código
+                                    </button>
+                                </div>
+                                <small id="seller-order-tracking-hint" class="field-hint">
+                                    Genera un código único automático o edítalo manualmente antes de guardar.
+                                </small>
                             </div>
 
                             <button type="submit" id="btn-update-order" class="btn-block">
@@ -309,6 +358,21 @@
                     ×
                 </button>
             </header>
+
+            <div class="ticket-status-bar">
+                <div class="form-group">
+                    <label for="seller-ticket-status-select">Estado del ticket</label>
+                    <select id="seller-ticket-status-select" class="form-control">
+                        <option value="abierto">Abierto</option>
+                        <option value="en_revision">En revisión</option>
+                        <option value="respondido">Respondido</option>
+                        <option value="cerrado">Cerrado</option>
+                    </select>
+                </div>
+                <button type="button" id="btn-seller-update-ticket-status" class="panel-action-btn">
+                    Guardar estado
+                </button>
+            </div>
 
             <div id="seller-chat-loading" class="catalog-loading" hidden>
                 <span class="spinner-dark" aria-hidden="true"></span>
