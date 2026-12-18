@@ -18,9 +18,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const feedbackEl = document.getElementById('profile-feedback');
     const clientStatsEl = document.getElementById('profile-client-stats');
-    const ordersCountEl = document.getElementById('profile-orders-count');
-    const favoritesCountEl = document.getElementById('profile-favorites-count');
-    const ticketsCountEl = document.getElementById('profile-tickets-count');
+    const statItems = [
+        {
+            label: document.getElementById('profile-stat-label-1'),
+            value: document.getElementById('profile-stat-value-1')
+        },
+        {
+            label: document.getElementById('profile-stat-label-2'),
+            value: document.getElementById('profile-stat-value-2')
+        },
+        {
+            label: document.getElementById('profile-stat-label-3'),
+            value: document.getElementById('profile-stat-value-3')
+        }
+    ];
+    const statsContextEl = document.getElementById('profile-stats-context');
+    const statsContextTextEl = document.getElementById('profile-stats-context-text');
+    const statsContextLinkEl = document.getElementById('profile-stats-context-link');
 
     const roleBadgeEl = document.getElementById('profile-role-badge');
     const detailsGridEl = document.getElementById('profile-details-grid');
@@ -195,23 +209,159 @@ document.addEventListener('DOMContentLoaded', () => {
         addressInput.value = usuario.address || prefs.address || '';
     };
 
-    const cargarEstadisticasCliente = async () => {
-        const rol = Auth.obtenerRolUsuario();
-        if (rol.id !== 2) {
-            clientStatsEl.hidden = true;
+    const aplicarTarjetaKpi = (idx, etiqueta, valor, { compacto = false } = {}) => {
+        const slot = statItems[idx];
+        if (!slot) return;
+        if (slot.label) slot.label.textContent = etiqueta;
+        if (slot.value) {
+            slot.value.classList.remove('skeleton', 'skeleton-kpi');
+            slot.value.classList.toggle('stat-value-sm', Boolean(compacto));
+            slot.value.textContent = valor;
+        }
+    };
+
+    const prepararSkeletonKpis = (etiquetas = ['Resumen', 'Actividad', 'Estado']) => {
+        if (clientStatsEl) clientStatsEl.hidden = false;
+        statItems.forEach((slot, idx) => {
+            if (slot.label) slot.label.textContent = etiquetas[idx] || 'Resumen';
+            if (slot.value) {
+                slot.value.classList.remove('stat-value-sm');
+                slot.value.classList.add('skeleton-kpi');
+                slot.value.textContent = '—';
+            }
+        });
+        if (statsContextEl) statsContextEl.hidden = true;
+    };
+
+    const mostrarContextoKpis = (texto, enlaceTexto, archivoDestino) => {
+        if (!statsContextEl || !statsContextTextEl || !statsContextLinkEl) return;
+        statsContextTextEl.textContent = texto;
+        statsContextLinkEl.textContent = enlaceTexto;
+        statsContextLinkEl.href = Auth.resolverRutaVista(archivoDestino);
+        statsContextEl.hidden = false;
+    };
+
+    const cargarEstadisticasPorRol = async () => {
+        const usuario = Auth.obtenerUsuario() || {};
+        const rol = Auth.obtenerRolUsuario(usuario);
+
+        if (rol.id === 2) {
+            prepararSkeletonKpis(['Pedidos realizados', 'Productos favoritos', 'Tickets de soporte']);
+            const [resOrders, resFavs, resTickets] = await Promise.all([
+                API.get('/orders/my-orders').catch(() => null),
+                API.get('/favorites').catch(() => null),
+                API.get('/tickets').catch(() => null)
+            ]);
+
+            aplicarTarjetaKpi(
+                0,
+                'Pedidos realizados',
+                Array.isArray(resOrders?.data) ? String(resOrders.data.length) : '—'
+            );
+            aplicarTarjetaKpi(
+                1,
+                'Productos favoritos',
+                Array.isArray(resFavs?.data) ? String(resFavs.data.length) : '—'
+            );
+            aplicarTarjetaKpi(
+                2,
+                'Tickets de soporte',
+                Array.isArray(resTickets?.data) ? String(resTickets.data.length) : '—'
+            );
+            mostrarContextoKpis('Actividad de tu cuenta de cliente.', 'Ver mis pedidos', 'orders.html');
             return;
         }
 
-        clientStatsEl.hidden = false;
-        const [resOrders, resFavs, resTickets] = await Promise.all([
-            API.get('/orders/my-orders').catch(() => null),
-            API.get('/favorites').catch(() => null),
-            API.get('/tickets').catch(() => null)
-        ]);
+        if (rol.id === 3) {
+            prepararSkeletonKpis(['Tickets abiertos', 'Pedidos registrados', 'Publicaciones en blog']);
+            const [resTickets, resOrders, resBlogManage] = await Promise.all([
+                API.get('/tickets').catch(() => null),
+                API.get('/orders').catch(() => null),
+                API.get('/blog/manage').catch(() => API.get('/blog', { conAuth: false }).catch(() => null))
+            ]);
 
-        ordersCountEl.textContent = String(Array.isArray(resOrders?.data) ? resOrders.data.length : 0);
-        favoritesCountEl.textContent = String(Array.isArray(resFavs?.data) ? resFavs.data.length : 0);
-        ticketsCountEl.textContent = String(Array.isArray(resTickets?.data) ? resTickets.data.length : 0);
+            const ticketsLista = Array.isArray(resTickets?.data) ? resTickets.data : null;
+            const ticketsAbiertos = ticketsLista
+                ? ticketsLista.filter((t) => String(t?.status || '').toLowerCase().trim() === 'abierto').length
+                : null;
+
+            const pedidosLista = Array.isArray(resOrders?.data) ? resOrders.data : null;
+
+            let totalBlogTexto = '—';
+            if (Array.isArray(resBlogManage?.data)) {
+                const tieneAuthorId = resBlogManage.data.some((p) => p?.author_id !== undefined && p?.author_id !== null);
+                const propios = tieneAuthorId && usuario?.id
+                    ? resBlogManage.data.filter((p) => String(p?.author_id) === String(usuario.id))
+                    : resBlogManage.data;
+                totalBlogTexto = String(propios.length);
+            }
+
+            aplicarTarjetaKpi(0, 'Tickets abiertos', ticketsAbiertos !== null ? String(ticketsAbiertos) : '—');
+            aplicarTarjetaKpi(1, 'Pedidos registrados', pedidosLista ? String(pedidosLista.length) : '—');
+            aplicarTarjetaKpi(2, 'Publicaciones en blog', totalBlogTexto);
+            mostrarContextoKpis('Resumen operativo de tu gestión comercial.', 'Abrir Panel Vendedor', 'seller.html');
+            return;
+        }
+
+        if (rol.id === 4) {
+            prepararSkeletonKpis(['Usuarios registrados', 'Productos en catálogo', 'Publicaciones aprobadas']);
+            const [resUsers, resProducts, resBlog] = await Promise.all([
+                API.get('/admin/users').catch(() => null),
+                API.get('/products', { conAuth: false }).catch(() => null),
+                API.get('/blog/manage').catch(() => null)
+            ]);
+
+            const aprobadas = Array.isArray(resBlog?.data)
+                ? resBlog.data.filter((p) => Boolean(p?.is_approved)).length
+                : null;
+
+            aplicarTarjetaKpi(
+                0,
+                'Usuarios registrados',
+                Array.isArray(resUsers?.data) ? String(resUsers.data.length) : '—'
+            );
+            aplicarTarjetaKpi(
+                1,
+                'Productos en catálogo',
+                Array.isArray(resProducts?.data) ? String(resProducts.data.length) : '—'
+            );
+            aplicarTarjetaKpi(
+                2,
+                'Publicaciones aprobadas',
+                aprobadas !== null ? String(aprobadas) : '—'
+            );
+            mostrarContextoKpis('Resumen general de administración de Bike Store MX.', 'Abrir Panel Admin', 'admin.html');
+            return;
+        }
+
+        if (rol.id === 5) {
+            prepararSkeletonKpis(['Estado de base de datos', 'Latencia BD', 'Registros de auditoría']);
+            const [resHealth, resLogs] = await Promise.all([
+                API.get('/admin/health').catch(() => null),
+                API.get('/admin/logs').catch(() => null)
+            ]);
+
+            const datosSalud = resHealth?.data || resHealth || null;
+            const estadoBd = datosSalud?.estado_base_de_datos || '—';
+            const latenciaBd = datosSalud?.latencia_bd_ms !== undefined && datosSalud?.latencia_bd_ms !== null
+                ? `${datosSalud.latencia_bd_ms} ms`
+                : '—';
+
+            aplicarTarjetaKpi(0, 'Estado de base de datos', estadoBd, { compacto: String(estadoBd).length > 10 });
+            aplicarTarjetaKpi(1, 'Latencia BD', latenciaBd, { compacto: latenciaBd.length > 8 });
+            aplicarTarjetaKpi(
+                2,
+                'Registros de auditoría',
+                Array.isArray(resLogs?.data) ? String(resLogs.data.length) : '—'
+            );
+            mostrarContextoKpis('Indicadores de salud y auditoría del sistema.', 'Abrir Panel Técnico', 'maintenance.html');
+            return;
+        }
+
+        aplicarTarjetaKpi(0, 'Estado de cuenta', 'Activa', { compacto: true });
+        aplicarTarjetaKpi(1, 'Nivel de acceso', rol.etiqueta || 'Usuario', { compacto: true });
+        aplicarTarjetaKpi(2, 'Actividad', '—');
+        if (statsContextEl) statsContextEl.hidden = true;
     };
 
     const cargarPerfil = async () => {
@@ -246,7 +396,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         renderizarResumenCuenta();
         poblarFormulario();
-        await cargarEstadisticasCliente();
+        await cargarEstadisticasPorRol();
     };
 
     const abrirModalPerfil = (botonOrigen = null) => {

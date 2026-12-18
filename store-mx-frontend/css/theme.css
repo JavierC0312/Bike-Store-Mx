@@ -6397,3 +6397,22 @@ body.modal-open {
         grid-template-columns: 1fr;
     }
 }
+
+.profile-stats-context {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: -10px 0 22px;
+    padding: 10px 14px;
+    background-color: var(--blanco-crema);
+    border: 1px solid var(--gris-borde);
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--gris-texto);
+}
+
+.profile-stats-context[hidden] {
+    display: none;
+}

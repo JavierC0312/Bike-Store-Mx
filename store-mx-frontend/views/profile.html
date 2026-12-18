@@ -33,20 +33,25 @@
         <section class="home-container panel-section" aria-label="Información y edición de perfil">
             <div id="profile-feedback" class="alert-banner" role="status" aria-live="polite"></div>
 
-            <!-- Resumen de cuenta exclusivo para clientes (role_id === 2) -->
-            <div id="profile-client-stats" class="panel-stats-grid" aria-label="Resumen de actividad" hidden>
+            <!-- Resumen de actividad adaptado dinámicamente al rol autenticado -->
+            <div id="profile-client-stats" class="panel-stats-grid" aria-label="Resumen de actividad">
                 <article class="stat-card">
-                    <span class="stat-label">Pedidos realizados</span>
-                    <strong id="profile-orders-count" class="stat-value">0</strong>
+                    <span id="profile-stat-label-1" class="stat-label">Resumen</span>
+                    <strong id="profile-stat-value-1" class="stat-value skeleton-kpi">—</strong>
                 </article>
                 <article class="stat-card stat-card-accent">
-                    <span class="stat-label">Productos favoritos</span>
-                    <strong id="profile-favorites-count" class="stat-value">0</strong>
+                    <span id="profile-stat-label-2" class="stat-label">Actividad</span>
+                    <strong id="profile-stat-value-2" class="stat-value skeleton-kpi">—</strong>
                 </article>
                 <article class="stat-card">
-                    <span class="stat-label">Tickets de soporte</span>
-                    <strong id="profile-tickets-count" class="stat-value">0</strong>
+                    <span id="profile-stat-label-3" class="stat-label">Estado</span>
+                    <strong id="profile-stat-value-3" class="stat-value skeleton-kpi">—</strong>
                 </article>
+            </div>
+
+            <div id="profile-stats-context" class="profile-stats-context" hidden>
+                <span id="profile-stats-context-text"></span>
+                <a id="profile-stats-context-link" class="home-inline-link" href="catalog.html"></a>
             </div>
 
             <!-- Datos principales de la cuenta verificados con JWT -->
