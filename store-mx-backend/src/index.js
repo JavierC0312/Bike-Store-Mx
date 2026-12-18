@@ -12,8 +12,39 @@ const app = express();
 // Helmet protege la aplicación configurando cabeceras HTTP de seguridad
 app.use(helmet());
 
-// CORS permite que nuestro frontend se comunique con esta API
-app.use(cors());
+// CORS restringido por variable de entorno CORS_ORIGIN (lista separada por comas)
+const esProduccion = String(process.env.NODE_ENV || '').toLowerCase().trim() === 'production';
+const normalizarOrigen = (origen) => String(origen || '').trim().replace(/\/+$/, '');
+const origenesEnv = String(process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map(normalizarOrigen)
+    .filter(Boolean);
+const origenesLocales = [
+    'http://localhost:5500',
+    'http://127.0.0.1:5500',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'http://localhost:5173',
+    'http://127.0.0.1:5173'
+];
+const origenesPermitidos = new Set(
+    esProduccion ? origenesEnv : [...origenesLocales, ...origenesEnv]
+);
+
+app.use(cors({
+    origin(origin, callback) {
+        if (!origin) {
+            return callback(null, true);
+        }
+        if (origenesPermitidos.has(normalizarOrigen(origin))) {
+            return callback(null, true);
+        }
+        const error = new Error('Origen no permitido por CORS.');
+        error.statusCode = 403;
+        return callback(error);
+    },
+    credentials: true
+}));
 
 // Morgan registra las peticiones HTTP en la consola (útil para debug)
 app.use(morgan('dev'));

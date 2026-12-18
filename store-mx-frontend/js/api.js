@@ -4,7 +4,44 @@
 (function (global) {
     'use strict';
 
-    const API_BASE_URL = 'http://localhost:3000/api/v1';
+    // Único punto de configuración para la URL del backend en producción (ej. 'https://api.bikestoremx.com/api/v1').
+    // Si permanece vacío, en hosts remotos usa `${location.origin}/api/v1`.
+    const API_PROD_URL = '';
+
+    const resolverApiBaseUrl = () => {
+        const limpiar = (url) => String(url || '').trim().replace(/\/+$/, '');
+
+        const overrideGlobal = limpiar(global.STOREMX_API_BASE_URL);
+        if (overrideGlobal) return overrideGlobal;
+
+        if (typeof global.document?.querySelector === 'function') {
+            const metaApi = global.document.querySelector('meta[name="storemx-api-base"]');
+            const metaUrl = limpiar(metaApi?.getAttribute?.('content'));
+            if (metaUrl) return metaUrl;
+        }
+
+        const hostname = String(global.location?.hostname || '').toLowerCase();
+        const protocol = String(global.location?.protocol || '').toLowerCase();
+        const esLocal =
+            !hostname ||
+            hostname === 'localhost' ||
+            hostname === '127.0.0.1' ||
+            hostname === '::1' ||
+            protocol === 'file:';
+
+        if (esLocal) {
+            return 'http://localhost:3000/api/v1';
+        }
+
+        if (API_PROD_URL) {
+            return limpiar(API_PROD_URL);
+        }
+
+        const origin = limpiar(global.location?.origin);
+        return origin ? `${origin}/api/v1` : '/api/v1';
+    };
+
+    const API_BASE_URL = resolverApiBaseUrl();
     const CLAVE_TOKEN = 'token';
     const CLAVE_USUARIO = 'user';
     const PREFIJO_CACHE_GET = 'storemx_api_cache_';

@@ -6,11 +6,13 @@ const paymentController = require('../controllers/paymentController.js');
 const { protect } = require('../middlewares/authMiddleware');
 const { restrictTo } = require('../middlewares/roleMiddleware');
 
-const bloquearEnProduccion = (req, res, next) => {
-    if (String(process.env.NODE_ENV || '').toLowerCase().trim() === 'production') {
+const requerirSimuladorHabilitado = (req, res, next) => {
+    const habilitado = String(process.env.ENABLE_PAYMENT_SIMULATOR || '').toLowerCase().trim() === 'true';
+    const esProduccion = String(process.env.NODE_ENV || '').toLowerCase().trim() === 'production';
+    if (!habilitado || esProduccion) {
         return res.status(403).json({
             status: 'error',
-            message: 'Endpoint de simulación deshabilitado en producción.'
+            message: 'El simulador de pagos está deshabilitado en este entorno.'
         });
     }
     return next();
@@ -40,7 +42,7 @@ router.post('/intent', protect, restrictTo(2), paymentController.generateIntent)
 // ================= WEBHOOK SIMULADO (SOLO ENTORNO NO PRODUCTIVO + ADMIN) =================
 router.post(
     '/webhook/simulate',
-    bloquearEnProduccion,
+    requerirSimuladorHabilitado,
     protect,
     restrictTo(4),
     validarFirmaWebhookSimulado,

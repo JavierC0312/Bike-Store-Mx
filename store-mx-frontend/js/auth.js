@@ -149,6 +149,17 @@ document.addEventListener('DOMContentLoaded', () => {
         limpiarMensaje();
     };
 
+    const obtenerApiBaseUrl = () => {
+        const configurada = window.StoreMX?.config?.API_BASE_URL;
+        if (configurada) return String(configurada).replace(/\/+$/, '');
+        const host = String(window.location?.hostname || '').toLowerCase();
+        const esLocal = !host || host === 'localhost' || host === '127.0.0.1' || host === '::1';
+        if (esLocal) {
+            return `http://${host || 'localhost'}:3000/api/v1`;
+        }
+        return `${window.location.origin}/api/v1`;
+    };
+
     const enviarAutenticacion = async (endpoint, payload) => {
         if (apiHelper) {
             const result = await apiHelper.post(`/auth${endpoint}`, payload, {
@@ -161,7 +172,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return result;
         }
 
-        const response = await fetch(`http://localhost:3000/api/v1/auth${endpoint}`, {
+        const response = await fetch(`${obtenerApiBaseUrl()}/auth${endpoint}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -511,7 +522,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         manejarNoAutorizado: false
                     })
                     : await (async () => {
-                        const r = await fetch('http://localhost:3000/api/v1/auth/forgot-password', {
+                        const r = await fetch(`${obtenerApiBaseUrl()}/auth/forgot-password`, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({ email })
