@@ -425,7 +425,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const [resProductos] = await Promise.all([
-                API.get('/products', { conAuth: false }),
+                API.get('/products', { conAuth: false, cacheTtlMs: 60000 }),
                 cargarFavoritosUsuario()
             ]);
 

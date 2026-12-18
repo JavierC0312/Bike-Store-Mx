@@ -40,9 +40,10 @@
 
         if (!canvas) return null;
 
-        if (typeof global.Chart !== 'function') {
+        if (!config || typeof config !== 'object' || typeof global.Chart !== 'function') {
+            destruirSiExiste(canvasId);
             if (fallbackEl) {
-                fallbackEl.textContent = fallbackTexto;
+                fallbackEl.textContent = fallbackTexto || 'Sin datos disponibles para graficar.';
                 fallbackEl.hidden = false;
             }
             return null;
@@ -95,6 +96,9 @@
         const kpiStock = document.getElementById('home-kpi-stock');
 
         const totalStock = stocks.reduce((a, b) => a + b, 0);
+        [kpiProducts, kpiCategories, kpiBlog, kpiStock].forEach((el) => {
+            if (el) el.classList.remove('skeleton', 'skeleton-kpi');
+        });
         if (kpiProducts) kpiProducts.textContent = String(productos.length);
         if (kpiCategories) kpiCategories.textContent = String(etiquetas.length);
         if (kpiBlog) kpiBlog.textContent = String(articulos.length);
@@ -225,15 +229,20 @@
 
         card.hidden = false;
         const cat = producto?.categories?.name || producto?.category_name || 'Catálogo';
-        const paresCategoria = todosProductos.filter(
-            (p) => (p?.categories?.name || p?.category_name || 'Catálogo') === cat
-        );
-        const promedioCategoria = paresCategoria.length > 0
-            ? paresCategoria.reduce((acc, p) => acc + (Number(p.price) || 0), 0) / paresCategoria.length
-            : Number(producto.price) || 0;
+        const promedioBackend = Number(producto.category_average_price);
+        let promedioCategoria = Number.isFinite(promedioBackend) && promedioBackend > 0 ? promedioBackend : null;
+
+        if (promedioCategoria === null) {
+            const paresCategoria = Array.isArray(todosProductos)
+                ? todosProductos.filter((p) => (p?.categories?.name || p?.category_name || 'Catálogo') === cat)
+                : [];
+            promedioCategoria = paresCategoria.length > 0
+                ? paresCategoria.reduce((acc, p) => acc + (Number(p.price) || 0), 0) / paresCategoria.length
+                : Number(producto.price) || 0;
+        }
 
         const precioProducto = Number(producto.price) || 0;
-        const resumen = `${producto.name}: $${precioProducto.toFixed(2)} MXN vs promedio ${cat}: $${promedioCategoria.toFixed(2)} MXN`;
+        const resumen = `${producto.name}: $${precioProducto.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN vs promedio ${cat}: $${promedioCategoria.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`;
 
         renderizarGrafico(
             'product-comparison-chart',
@@ -254,8 +263,25 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: { y: { beginAtZero: true } }
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `$${Number(ctx.parsed?.y || 0).toLocaleString('es-MX', {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2
+                                })} MXN`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: (val) => `$${Number(val).toLocaleString('es-MX')}`
+                            }
+                        }
+                    }
                 }
             },
             'product-chart-fallback',

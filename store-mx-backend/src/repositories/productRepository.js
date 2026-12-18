@@ -149,6 +149,77 @@ const createProductReview = async (productId, userId, { rating, comment }) => {
     return data;
 };
 
+// Obtener productos relacionados (priorizando la misma categoría)
+const getRelatedProducts = async (productId, categoryId, limit = 4) => {
+    const limiteSeguro = Math.max(1, Number(limit) || 4);
+    const seleccionados = [];
+    const vistos = new Set([String(productId)]);
+
+    if (categoryId !== undefined && categoryId !== null && categoryId !== '') {
+        const { data: mismosCat, error: errCat } = await supabase
+            .from('products')
+            .select('id, sku, name, brand, price, stock, category_id, image_url, categories(name)')
+            .eq('is_active', true)
+            .eq('category_id', categoryId)
+            .neq('id', productId)
+            .order('created_at', { ascending: false })
+            .limit(limiteSeguro);
+
+        if (!errCat && Array.isArray(mismosCat)) {
+            mismosCat.forEach((p) => {
+                if (!vistos.has(String(p.id))) {
+                    vistos.add(String(p.id));
+                    seleccionados.push(p);
+                }
+            });
+        }
+    }
+
+    if (seleccionados.length < limiteSeguro) {
+        const { data: otros, error: errOtros } = await supabase
+            .from('products')
+            .select('id, sku, name, brand, price, stock, category_id, image_url, categories(name)')
+            .eq('is_active', true)
+            .neq('id', productId)
+            .order('created_at', { ascending: false })
+            .limit(limiteSeguro + 2);
+
+        if (!errOtros && Array.isArray(otros)) {
+            otros.forEach((p) => {
+                if (seleccionados.length < limiteSeguro && !vistos.has(String(p.id))) {
+                    vistos.add(String(p.id));
+                    seleccionados.push(p);
+                }
+            });
+        }
+    }
+
+    return seleccionados.slice(0, limiteSeguro);
+};
+
+// Obtener precios de la categoría para calcular promedio comparativo
+const getCategoryPriceStats = async (categoryId) => {
+    let query = supabase
+        .from('products')
+        .select('price')
+        .eq('is_active', true);
+
+    if (categoryId !== undefined && categoryId !== null && categoryId !== '') {
+        query = query.eq('category_id', categoryId);
+    }
+
+    const { data, error } = await query;
+    if (error || !Array.isArray(data) || data.length === 0) {
+        return { count: 0, averagePrice: null };
+    }
+
+    const suma = data.reduce((acc, row) => acc + (Number(row.price) || 0), 0);
+    return {
+        count: data.length,
+        averagePrice: Math.round((suma / data.length) * 100) / 100
+    };
+};
+
 module.exports = {
     getAllProducts,
     getProductById,
@@ -157,5 +228,7 @@ module.exports = {
     deactivateProduct,
     getProductReviews,
     findUserReviewForProduct,
-    createProductReview
+    createProductReview,
+    getRelatedProducts,
+    getCategoryPriceStats
 };

@@ -40,23 +40,23 @@
             <div class="panel-stats-grid" aria-label="Métricas del servidor y base de datos">
                 <article class="stat-card">
                     <span class="stat-label">Servidor Express</span>
-                    <strong id="health-server" class="stat-value-sm">—</strong>
+                    <strong id="health-server" class="stat-value-sm skeleton-kpi">—</strong>
                 </article>
                 <article class="stat-card stat-card-accent">
                     <span class="stat-label">Base de datos</span>
-                    <strong id="health-db-status" class="stat-value-sm">—</strong>
+                    <strong id="health-db-status" class="stat-value-sm skeleton-kpi">—</strong>
                 </article>
                 <article class="stat-card">
                     <span class="stat-label">Latencia BD</span>
-                    <strong id="health-db-latency" class="stat-value">—</strong>
+                    <strong id="health-db-latency" class="stat-value skeleton-kpi">—</strong>
                 </article>
                 <article class="stat-card stat-card-accent">
                     <span class="stat-label">Memoria Heap</span>
-                    <strong id="health-ram" class="stat-value">—</strong>
+                    <strong id="health-ram" class="stat-value skeleton-kpi">—</strong>
                 </article>
                 <article class="stat-card">
                     <span class="stat-label">Tiempo activo</span>
-                    <strong id="health-uptime" class="stat-value-sm">—</strong>
+                    <strong id="health-uptime" class="stat-value-sm skeleton-kpi">—</strong>
                 </article>
             </div>
 
@@ -73,7 +73,7 @@
 
                 <article class="chart-card chart-card-accent">
                     <h2 class="chart-card-title">Distribución de logs por nivel</h2>
-                    <p class="chart-card-subtitle">Clasificación en vivo de eventos en `system_logs` (info, warn, error).</p>
+                    <p class="chart-card-subtitle">Clasificación en vivo de eventos registrados en el sistema (info, advertencia y error).</p>
                     <div class="chart-canvas-wrap">
                         <canvas id="maintenance-logs-chart" aria-label="Gráfico de distribución de logs"></canvas>
                     </div>
@@ -87,7 +87,7 @@
                     <div>
                         <h2 id="modules-health-title" class="support-panel-title">Estado de módulos y APIs</h2>
                         <p class="support-panel-subtitle">
-                            Verificación en tiempo real de los endpoints disponibles en la API REST `/api/v1/...`.
+                            Verificación en tiempo real de los endpoints disponibles en la API REST de servicios.
                         </p>
                     </div>
                 </div>
@@ -136,7 +136,7 @@
                         Recargar logs
                     </button>
 
-                    <button type="button" id="btn-export-diagnostics" class="btn-nav btn-nav-primary">
+                    <button type="button" id="btn-export-diagnostics" class="btn-nav btn-nav-primary" disabled>
                         Exportar diagnóstico JSON
                     </button>
                 </div>
@@ -149,12 +149,12 @@
 
                 <div id="logs-loading" class="catalog-loading" role="status" aria-live="polite">
                     <span class="spinner-dark" aria-hidden="true"></span>
-                    <span>Consultando registros de `system_logs`...</span>
+                    <span>Consultando registros del sistema...</span>
                 </div>
 
                 <div id="logs-empty" class="catalog-empty" hidden>
                     <h2>Sin registros coincidentes</h2>
-                    <p>No se encontraron eventos en `system_logs` con el filtro actual.</p>
+                    <p>No se encontraron eventos registrados con el filtro actual.</p>
                 </div>
 
                 <div id="logs-table-wrap" class="panel-table-wrap" hidden>

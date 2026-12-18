@@ -167,8 +167,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!API || !Charts) return;
 
         const [resProductos, resBlog] = await Promise.all([
-            API.get('/products', { conAuth: false }).catch(() => null),
-            API.get('/blog', { conAuth: false }).catch(() => null)
+            API.get('/products', { conAuth: false, cacheTtlMs: 60000 }).catch(() => null),
+            API.get('/blog', { conAuth: false, cacheTtlMs: 60000 }).catch(() => null)
         ]);
 
         const productos = Array.isArray(resProductos?.data) ? resProductos.data : [];

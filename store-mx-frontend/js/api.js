@@ -7,6 +7,7 @@
     const API_BASE_URL = 'http://localhost:3000/api/v1';
     const CLAVE_TOKEN = 'token';
     const CLAVE_USUARIO = 'user';
+    const PREFIJO_CACHE_GET = 'storemx_api_cache_';
 
     const ROLES_POR_ID = {
         1: { id: 1, clave: 'visitante', etiqueta: 'Visitante' },
@@ -151,6 +152,64 @@
         return `${API_BASE_URL}${ruta}`;
     };
 
+    const obtenerRecursoBase = (urlCompleta) => {
+        try {
+            const ruta = String(urlCompleta || '').replace(API_BASE_URL, '').split('?')[0];
+            const primerSegmento = ruta.split('/').filter(Boolean)[0];
+            return primerSegmento ? `/${primerSegmento}` : '';
+        } catch {
+            return '';
+        }
+    };
+
+    const limpiarCache = (prefijoEndpoint = '') => {
+        try {
+            if (!global.sessionStorage) return;
+            const prefijoNormalizado = String(prefijoEndpoint || '').trim();
+            const clavesABorrar = [];
+            for (let i = 0; i < global.sessionStorage.length; i += 1) {
+                const k = global.sessionStorage.key(i);
+                if (!k || !k.startsWith(PREFIJO_CACHE_GET)) continue;
+                if (!prefijoNormalizado || k.includes(prefijoNormalizado)) {
+                    clavesABorrar.push(k);
+                }
+            }
+            clavesABorrar.forEach((k) => global.sessionStorage.removeItem(k));
+        } catch {
+            // Ignorar si sessionStorage no está disponible
+        }
+    };
+
+    const leerCacheGet = (urlCompleta, ttlMs) => {
+        if (!(Number(ttlMs) > 0)) return null;
+        try {
+            if (!global.sessionStorage) return null;
+            const raw = global.sessionStorage.getItem(`${PREFIJO_CACHE_GET}${urlCompleta}`);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object' || Date.now() > Number(parsed.expiresAt)) {
+                global.sessionStorage.removeItem(`${PREFIJO_CACHE_GET}${urlCompleta}`);
+                return null;
+            }
+            return parsed.payload ?? null;
+        } catch {
+            return null;
+        }
+    };
+
+    const guardarCacheGet = (urlCompleta, payload, ttlMs) => {
+        if (!(Number(ttlMs) > 0) || !payload) return;
+        try {
+            if (!global.sessionStorage) return;
+            global.sessionStorage.setItem(
+                `${PREFIJO_CACHE_GET}${urlCompleta}`,
+                JSON.stringify({ expiresAt: Date.now() + Number(ttlMs), payload })
+            );
+        } catch {
+            // Ignorar si sessionStorage alcanzó cuota o no está disponible
+        }
+    };
+
     const apiFetch = async (endpoint, opciones = {}) => {
         const {
             method = 'GET',
@@ -158,8 +217,19 @@
             body,
             conAuth = true,
             manejarNoAutorizado = true,
-            redirigirEn401 = false
+            redirigirEn401 = false,
+            cacheTtlMs = 0
         } = opciones;
+
+        const metodoUpper = String(method || 'GET').toUpperCase();
+        const urlFinal = construirUrl(endpoint);
+
+        if (metodoUpper === 'GET' && Number(cacheTtlMs) > 0) {
+            const cacheado = leerCacheGet(urlFinal, cacheTtlMs);
+            if (cacheado) {
+                return cacheado;
+            }
+        }
 
         const cabeceras = { ...headers };
         let cuerpoFinal = body;
@@ -177,8 +247,8 @@
             cabeceras.Authorization = `Bearer ${token}`;
         }
 
-        const response = await global.fetch(construirUrl(endpoint), {
-            method,
+        const response = await global.fetch(urlFinal, {
+            method: metodoUpper,
             headers: cabeceras,
             body: cuerpoFinal
         });
@@ -203,6 +273,12 @@
             error.status = response.status;
             error.data = payload;
             throw error;
+        }
+
+        if (metodoUpper === 'GET' && Number(cacheTtlMs) > 0) {
+            guardarCacheGet(urlFinal, payload, cacheTtlMs);
+        } else if (metodoUpper !== 'GET') {
+            limpiarCache(obtenerRecursoBase(urlFinal));
         }
 
         return payload;
@@ -234,6 +310,7 @@
         post: apiPost,
         patch: apiPatch,
         put: apiPut,
-        delete: apiDelete
+        delete: apiDelete,
+        limpiarCache
     };
 })(window);

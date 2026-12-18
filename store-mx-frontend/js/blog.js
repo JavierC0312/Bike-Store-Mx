@@ -756,7 +756,7 @@ document.addEventListener('DOMContentLoaded', () => {
         limpiarBanner(feedbackEl);
 
         try {
-            const res = await API.get('/blog', { conAuth: false });
+            const res = await API.get('/blog', { conAuth: false, cacheTtlMs: 60000 });
             articulos = Array.isArray(res?.data) ? res.data : [];
             renderizarBlog();
 

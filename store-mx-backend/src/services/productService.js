@@ -20,7 +20,17 @@ const fetchProductById = async (productId) => {
     if (!product) {
         throw crearError('Producto no encontrado.', 404);
     }
-    return product;
+
+    const [stats, related] = await Promise.all([
+        productRepository.getCategoryPriceStats(product.category_id).catch(() => ({ averagePrice: null })),
+        productRepository.getRelatedProducts(product.id, product.category_id, 4).catch(() => [])
+    ]);
+
+    return {
+        ...product,
+        category_average_price: stats?.averagePrice ?? Number(product.price) ?? 0,
+        related_products: Array.isArray(related) ? related : []
+    };
 };
 
 const addProduct = async (productData = {}) => {
@@ -65,6 +75,9 @@ const addProduct = async (productData = {}) => {
         payload.category_id = productData.category_id;
     }
     if (productData.image_url !== undefined) payload.image_url = productData.image_url;
+    if (productData.attributes !== undefined && productData.attributes !== null && typeof productData.attributes === 'object' && !Array.isArray(productData.attributes)) {
+        payload.attributes = productData.attributes;
+    }
     if (typeof productData.is_active === 'boolean') payload.is_active = productData.is_active;
 
     return await productRepository.createProduct(payload);
@@ -120,6 +133,15 @@ const editProduct = async (productId, productData = {}) => {
     }
     if (productData.image_url !== undefined) {
         updateData.image_url = productData.image_url;
+    }
+    if (productData.attributes !== undefined) {
+        if (productData.attributes === null) {
+            updateData.attributes = null;
+        } else if (typeof productData.attributes === 'object' && !Array.isArray(productData.attributes)) {
+            updateData.attributes = productData.attributes;
+        } else {
+            throw crearError('El campo attributes debe ser un objeto válido.', 400);
+        }
     }
     if (productData.is_active !== undefined) {
         if (typeof productData.is_active !== 'boolean') {

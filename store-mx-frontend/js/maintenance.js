@@ -97,9 +97,36 @@ document.addEventListener('DOMContentLoaded', () => {
         return `${segs}s`;
     };
 
+    const formatearUsuarioLog = (userId) => {
+        if (!userId) return { texto: 'Sistema', completo: 'Sistema interno' };
+        const str = String(userId).trim();
+        return {
+            texto: str.length > 10 ? `Usuario #${str.slice(0, 8)}` : `Usuario #${str}`,
+            completo: str
+        };
+    };
+
     const formatearDetalles = (details) => {
         if (details === null || details === undefined || details === '') return '—';
         if (typeof details === 'string') return details;
+        if (typeof details === 'object' && !Array.isArray(details)) {
+            const etiquetas = {
+                email: 'Correo',
+                role_id: 'Rol',
+                new_role: 'Nuevo rol',
+                latency_ms: 'Latencia',
+                fields: 'Campos',
+                target: 'Objetivo'
+            };
+            const pares = Object.entries(details).map(([k, v]) => {
+                const clave = etiquetas[k] || k;
+                let valorStr = Array.isArray(v) ? v.join(', ') : String(v ?? '');
+                if (k === 'latency_ms') valorStr = `${valorStr} ms`;
+                if (k === 'target' && valorStr.length > 12) valorStr = `${valorStr.slice(0, 8)}...`;
+                return `${clave}: ${valorStr}`;
+            });
+            if (pares.length > 0) return pares.join(' · ');
+        }
         try {
             return JSON.stringify(details);
         } catch {
@@ -126,7 +153,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    const limpiarSkeletonsSalud = () => {
+        [healthServerEl, healthDbStatusEl, healthDbLatencyEl, healthRamEl, healthUptimeEl].forEach((el) => {
+            if (el) el.classList.remove('skeleton', 'skeleton-kpi');
+        });
+    };
+
     const renderizarSalud = (resultadoHealth) => {
+        limpiarSkeletonsSalud();
         if (!resultadoHealth.ok || !resultadoHealth.data?.data) {
             healthServerEl.textContent = 'Sin conexión';
             healthDbStatusEl.textContent = 'No disponible';
@@ -251,7 +285,9 @@ document.addEventListener('DOMContentLoaded', () => {
             tdAccion.appendChild(badge);
 
             const tdUsuario = document.createElement('td');
-            tdUsuario.textContent = log.user_id ? String(log.user_id) : 'Sistema';
+            const infoUsuario = formatearUsuarioLog(log.user_id);
+            tdUsuario.textContent = infoUsuario.texto;
+            tdUsuario.title = infoUsuario.completo;
 
             const tdIp = document.createElement('td');
             tdIp.textContent = log.ip_address || '—';
@@ -281,13 +317,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!res.ok) {
             logs = [];
             logsCountEl.textContent = 'No se pudieron cargar los logs';
-            mostrarBanner(logsFeedbackEl, res.error || 'Error al consultar system_logs.', 'error');
+            mostrarBanner(logsFeedbackEl, res.error || 'Error al consultar registros del sistema.', 'error');
             return res;
         }
 
         logs = Array.isArray(res.data?.data) ? res.data.data : [];
         sincronizarFiltroAcciones();
         renderizarLogs();
+        window.StoreMX?.Charts?.renderizarMantenimiento(modulosRecientes, saludReciente, logs);
         return res;
     };
 
@@ -296,6 +333,7 @@ document.addEventListener('DOMContentLoaded', () => {
         refrescoEnCurso = true;
         refreshAllBtn.disabled = true;
         refreshAllBtn.textContent = 'Actualizando...';
+        if (exportDiagnosticsBtn) exportDiagnosticsBtn.disabled = true;
         limpiarBanner(maintenanceFeedbackEl);
 
         logsLoadingEl.hidden = false;
@@ -326,7 +364,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 logs = [];
                 logsCountEl.textContent = 'No se pudieron cargar los logs';
-                mostrarBanner(logsFeedbackEl, resLogs.error || 'Error al consultar system_logs.', 'error');
+                mostrarBanner(logsFeedbackEl, resLogs.error || 'Error al consultar registros del sistema.', 'error');
             }
 
             window.StoreMX?.Charts?.renderizarMantenimiento(
@@ -344,6 +382,9 @@ document.addEventListener('DOMContentLoaded', () => {
             refrescoEnCurso = false;
             refreshAllBtn.disabled = false;
             refreshAllBtn.textContent = 'Refrescar diagnóstico';
+            if (exportDiagnosticsBtn) {
+                exportDiagnosticsBtn.disabled = modulosRecientes.length === 0 && !saludReciente;
+            }
         }
     };
 
@@ -353,7 +394,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const res = await cargarSoloLogs();
         refreshLogsBtn.disabled = false;
         if (res.ok) {
-            notificar('Registros de system_logs actualizados.', 'success');
+            notificar('Registros del sistema actualizados.', 'success');
         } else {
             notificar(res.error || 'No se pudieron recargar los logs.', 'error');
         }
@@ -380,7 +421,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     nombre: m.nombre,
                     endpoint: m.endpoint,
                     ok: m.ok,
-                    latencia_ms: m.latenciaMs,
+                    latencia_ms: Number(m.duracion) || 0,
                     error: m.error || null
                 })),
                 total_logs: logs.length,

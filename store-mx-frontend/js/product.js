@@ -16,6 +16,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const detailCardEl = document.getElementById('product-detail-card');
 
     const mediaEl = document.getElementById('product-media');
+    const galleryThumbsEl = document.getElementById('product-gallery-thumbs');
+    const breadcrumbCategoryEl = document.getElementById('breadcrumb-category');
+    const breadcrumbProductEl = document.getElementById('breadcrumb-product');
     const categoryEl = document.getElementById('product-category');
     const stockBadgeEl = document.getElementById('product-stock-badge');
     const brandEl = document.getElementById('product-brand');
@@ -23,7 +26,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const priceEl = document.getElementById('product-price');
     const stockTextEl = document.getElementById('product-stock-text');
     const descriptionEl = document.getElementById('product-description');
+    const variantsEl = document.getElementById('product-variants');
+    const variantSummaryEl = document.getElementById('product-variant-summary');
     const specsEl = document.getElementById('product-specs');
+    const relatedSectionEl = document.getElementById('product-related-section');
+    const relatedGridEl = document.getElementById('product-related-grid');
 
     const qtyDecreaseBtn = document.getElementById('qty-decrease');
     const qtyInput = document.getElementById('product-quantity');
@@ -54,6 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let productoActual = null;
     let esFavorito = false;
     let resenasActuales = [];
+    let variantesSeleccionadas = {};
 
     const obtenerUrlLoginRetorno = () => {
         const destinoActual = productId
@@ -108,6 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
         loadingEl.hidden = true;
         detailCardEl.hidden = true;
         reviewsSectionEl.hidden = true;
+        if (relatedSectionEl) relatedSectionEl.hidden = true;
         notFoundMsgEl.textContent = mensaje;
         notFoundEl.hidden = false;
     };
@@ -177,12 +186,237 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem(CLAVE_CARRITO_INVITADO, JSON.stringify(carrito));
     };
 
-    const renderizarEspecificaciones = (producto) => {
+    const normalizarClaveCategoria = (texto = '') => String(texto || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+
+    const obtenerImagenesGaleria = (producto, categoriaNombre) => {
+        const attrs = producto?.attributes && typeof producto.attributes === 'object'
+            ? producto.attributes
+            : {};
+        const principal = typeof producto.image_url === 'string' && producto.image_url.trim()
+            ? producto.image_url.trim()
+            : (UI && typeof UI.obtenerImagenPorCategoria === 'function'
+                ? UI.obtenerImagenPorCategoria(categoriaNombre)
+                : '../assets/img/hero-bike.webp');
+
+        const candidatas = [principal];
+        if (Array.isArray(attrs.gallery)) {
+            attrs.gallery.forEach((src) => {
+                if (typeof src === 'string' && src.trim()) candidatas.push(src.trim());
+            });
+        }
+
+        const catNorm = normalizarClaveCategoria(categoriaNombre);
+        const esBicicleta = catNorm.includes('bicicleta') || catNorm.includes('montana') || catNorm.includes('ruta');
+        const extrasLocales = esBicicleta
+            ? ['assets/img/cat-bicicletas.webp', 'assets/img/blog-montana.jpg', 'assets/img/banner-taller.jpg', 'assets/img/blog-ruta.jpg']
+            : ['assets/img/banner-taller.jpg', 'assets/img/cat-refacciones.webp', 'assets/img/cat-accesorios.webp'];
+
+        extrasLocales.forEach((ruta) => {
+            const urlResuelta = UI && typeof UI.resolverRutaAsset === 'function'
+                ? UI.resolverRutaAsset(ruta)
+                : `../${ruta}`;
+            candidatas.push(urlResuelta);
+        });
+
+        const unicas = [];
+        const vistas = new Set();
+        candidatas.forEach((url) => {
+            if (!url || vistas.has(url)) return;
+            vistas.add(url);
+            unicas.push(url);
+        });
+        return unicas.slice(0, 4);
+    };
+
+    const renderizarGaleria = (producto, categoriaNombre) => {
+        const imagenes = obtenerImagenesGaleria(producto, categoriaNombre);
+        const imgPrincipal = document.createElement('img');
+        imgPrincipal.className = 'product-detail-image';
+        imgPrincipal.alt = producto.name || 'Producto Bike Store MX';
+        imgPrincipal.decoding = 'async';
+
+        const aplicarSrcPrincipal = (url) => {
+            delete imgPrincipal.dataset.fallbackApplied;
+            if (UI && typeof UI.aplicarImagenSegura === 'function') {
+                UI.aplicarImagenSegura(imgPrincipal, url, categoriaNombre);
+            } else {
+                imgPrincipal.addEventListener('error', () => {
+                    imgPrincipal.replaceWith(crearFallbackImagen(producto));
+                }, { once: true });
+                imgPrincipal.src = url;
+            }
+        };
+
+        aplicarSrcPrincipal(imagenes[0]);
+        mediaEl.replaceChildren(imgPrincipal);
+
+        if (!galleryThumbsEl) return;
+        if (imagenes.length <= 1) {
+            galleryThumbsEl.hidden = true;
+            galleryThumbsEl.replaceChildren();
+            return;
+        }
+
+        const botones = [];
+        imagenes.forEach((url, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `product-thumb-btn${idx === 0 ? ' is-active' : ''}`;
+            btn.setAttribute('aria-label', `Ver imagen ${idx + 1} de ${producto.name || 'producto'}`);
+            btn.setAttribute('aria-pressed', String(idx === 0));
+
+            const thumb = document.createElement('img');
+            thumb.alt = `${producto.name || 'Producto'} vista ${idx + 1}`;
+            thumb.loading = 'lazy';
+            thumb.decoding = 'async';
+            if (UI && typeof UI.aplicarImagenSegura === 'function') {
+                UI.aplicarImagenSegura(thumb, url, categoriaNombre);
+            } else {
+                thumb.src = url;
+            }
+
+            btn.appendChild(thumb);
+            btn.addEventListener('click', () => {
+                aplicarSrcPrincipal(url);
+                botones.forEach((b) => {
+                    const activo = b === btn;
+                    b.classList.toggle('is-active', activo);
+                    b.setAttribute('aria-pressed', String(activo));
+                });
+            });
+
+            botones.push(btn);
+        });
+
+        galleryThumbsEl.replaceChildren(...botones);
+        galleryThumbsEl.hidden = false;
+    };
+
+    const actualizarResumenVariantes = () => {
+        if (!variantSummaryEl) return;
+        const partes = Object.entries(variantesSeleccionadas)
+            .filter(([, val]) => Boolean(val))
+            .map(([grupo, val]) => `${grupo}: ${val}`);
+        if (partes.length === 0) {
+            variantSummaryEl.hidden = true;
+            variantSummaryEl.textContent = '';
+            return;
+        }
+        variantSummaryEl.textContent = `Configuración seleccionada — ${partes.join(' · ')}`;
+        variantSummaryEl.hidden = false;
+    };
+
+    const renderizarVariantes = (producto, categoriaNombre) => {
+        if (!variantsEl) return;
+        const attrs = producto?.attributes && typeof producto.attributes === 'object'
+            ? producto.attributes
+            : {};
+        const catNorm = normalizarClaveCategoria(categoriaNombre);
+        const esBicicleta = catNorm.includes('bicicleta') || catNorm.includes('montana') || catNorm.includes('ruta');
+        const esRopa = catNorm.includes('ropa') || catNorm.includes('casco') || catNorm.includes('accesorio');
+
+        const grupos = [];
+        if (Array.isArray(attrs.sizes) && attrs.sizes.length > 0) {
+            grupos.push({ nombre: 'Talla', opciones: attrs.sizes.map(String) });
+        } else if (esBicicleta || esRopa) {
+            grupos.push({ nombre: 'Talla', opciones: ['S', 'M', 'L'] });
+        }
+
+        if (Array.isArray(attrs.wheel_sizes) && attrs.wheel_sizes.length > 0) {
+            grupos.push({ nombre: 'Rodada', opciones: attrs.wheel_sizes.map(String) });
+        } else if (esBicicleta) {
+            grupos.push({ nombre: 'Rodada', opciones: ['27.5"', '29"'] });
+        }
+
+        if (Array.isArray(attrs.colors) && attrs.colors.length > 0) {
+            grupos.push({ nombre: 'Color', opciones: attrs.colors.map(String) });
+        } else {
+            grupos.push({
+                nombre: 'Color',
+                opciones: esBicicleta
+                    ? ['Verde Bosque', 'Negro Carbón', 'Café Cuero']
+                    : ['Negro Carbón', 'Verde Bosque']
+            });
+        }
+
+        variantesSeleccionadas = {};
+        if (grupos.length === 0) {
+            variantsEl.hidden = true;
+            variantsEl.replaceChildren();
+            actualizarResumenVariantes();
+            return;
+        }
+
+        const frag = document.createDocumentFragment();
+        grupos.forEach((grupo) => {
+            const box = document.createElement('div');
+            box.className = 'product-variant-group';
+
+            const label = document.createElement('span');
+            label.className = 'product-variant-label';
+            label.textContent = grupo.nombre;
+
+            const optsWrap = document.createElement('div');
+            optsWrap.className = 'product-variant-options';
+            optsWrap.setAttribute('role', 'group');
+            optsWrap.setAttribute('aria-label', `Seleccionar ${grupo.nombre}`);
+
+            const pills = [];
+            grupo.opciones.forEach((opcion, idx) => {
+                const pill = document.createElement('button');
+                pill.type = 'button';
+                pill.className = `product-variant-pill${idx === 0 ? ' is-active' : ''}`;
+                pill.textContent = opcion;
+                pill.setAttribute('aria-pressed', String(idx === 0));
+                if (idx === 0) {
+                    variantesSeleccionadas[grupo.nombre] = opcion;
+                }
+
+                pill.addEventListener('click', () => {
+                    variantesSeleccionadas[grupo.nombre] = opcion;
+                    pills.forEach((p) => {
+                        const activo = p === pill;
+                        p.classList.toggle('is-active', activo);
+                        p.setAttribute('aria-pressed', String(activo));
+                    });
+                    actualizarResumenVariantes();
+                });
+
+                pills.push(pill);
+                optsWrap.appendChild(pill);
+            });
+
+            box.append(label, optsWrap);
+            frag.appendChild(box);
+        });
+
+        variantsEl.replaceChildren(frag);
+        variantsEl.hidden = false;
+        actualizarResumenVariantes();
+    };
+
+    const renderizarEspecificaciones = (producto, categoriaNombre) => {
+        const attrs = producto?.attributes && typeof producto.attributes === 'object'
+            ? producto.attributes
+            : {};
+        const catNorm = normalizarClaveCategoria(categoriaNombre);
+        const esBicicleta = catNorm.includes('bicicleta') || catNorm.includes('montana') || catNorm.includes('ruta');
+
         const campos = [
             { etiqueta: 'SKU', valor: producto.sku },
-            { etiqueta: 'Tipo', valor: producto.type },
-            { etiqueta: 'Talla / Tamaño', valor: producto.size },
-            { etiqueta: 'Color', valor: producto.color }
+            { etiqueta: 'Marca', valor: producto.brand },
+            { etiqueta: 'Categoría', valor: categoriaNombre },
+            { etiqueta: 'Tipo', valor: producto.type || attrs.type },
+            { etiqueta: 'Cuadro / Material', valor: attrs.cuadro || attrs.frame || attrs.material || (esBicicleta ? 'Aluminio ligero hidroformado' : '') },
+            { etiqueta: 'Transmisión', valor: attrs.transmision || attrs.drivetrain || (esBicicleta ? 'Cambios de precisión multipaso' : '') },
+            { etiqueta: 'Frenos', valor: attrs.frenos || attrs.brakes || (esBicicleta ? 'Disco hidráulico / mecánico' : '') },
+            { etiqueta: 'Rodada / Medida', valor: attrs.rodada || attrs.wheel_size || producto.size || attrs.size },
+            { etiqueta: 'Peso aproximado', valor: attrs.peso || attrs.weight },
+            { etiqueta: 'Garantía', valor: attrs.garantia || '12 meses Bike Store MX' }
         ].filter((item) => item.valor !== undefined && item.valor !== null && String(item.valor).trim() !== '');
 
         if (campos.length === 0) {
@@ -211,6 +445,62 @@ document.addEventListener('DOMContentLoaded', () => {
         specsEl.hidden = false;
     };
 
+    const renderizarRelacionados = (relacionados = []) => {
+        if (!relatedSectionEl || !relatedGridEl) return;
+        if (!Array.isArray(relacionados) || relacionados.length === 0) {
+            relatedSectionEl.hidden = true;
+            relatedGridEl.replaceChildren();
+            return;
+        }
+
+        const frag = document.createDocumentFragment();
+        relacionados.forEach((item) => {
+            const card = document.createElement('article');
+            card.className = 'product-related-card';
+
+            const media = document.createElement('div');
+            media.className = 'product-related-media';
+            const img = document.createElement('img');
+            img.alt = item.name || 'Producto relacionado';
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            const cat = item?.categories?.name || item?.category_name || 'Catálogo';
+            if (UI && typeof UI.aplicarImagenSegura === 'function') {
+                UI.aplicarImagenSegura(img, item.image_url, cat);
+            } else if (item.image_url) {
+                img.src = item.image_url;
+            }
+            media.appendChild(img);
+
+            const body = document.createElement('div');
+            body.className = 'product-related-body';
+
+            const brand = document.createElement('span');
+            brand.className = 'product-related-brand';
+            brand.textContent = item.brand || cat;
+
+            const title = document.createElement('h3');
+            title.className = 'product-related-title';
+            title.textContent = item.name || 'Producto Bike Store MX';
+
+            const price = document.createElement('span');
+            price.className = 'product-related-price';
+            price.textContent = `${formateadorPrecio.format(Number(item.price) || 0)} MXN`;
+
+            const link = document.createElement('a');
+            link.className = 'btn-nav product-related-link';
+            link.href = Auth.resolverRutaVista(`product.html?id=${encodeURIComponent(item.id)}`);
+            link.textContent = 'Ver detalle';
+
+            body.append(brand, title, price, link);
+            card.append(media, body);
+            frag.appendChild(card);
+        });
+
+        relatedGridEl.replaceChildren(frag);
+        relatedSectionEl.hidden = false;
+    };
+
     const renderizarProducto = (producto) => {
         productoActual = producto;
         const stock = obtenerStockDisponible();
@@ -219,26 +509,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.title = `${producto.name || 'Producto'} | Bike Store MX`;
 
-        if (UI && typeof UI.aplicarImagenSegura === 'function') {
-            const img = document.createElement('img');
-            img.className = 'product-detail-image';
-            img.alt = producto.name || 'Producto Bike Store MX';
-            img.decoding = 'async';
-            UI.aplicarImagenSegura(img, producto.image_url, categoriaNombre);
-            mediaEl.replaceChildren(img);
-        } else if (producto.image_url && typeof producto.image_url === 'string' && producto.image_url.trim()) {
-            const img = document.createElement('img');
-            img.className = 'product-detail-image';
-            img.src = producto.image_url.trim();
-            img.alt = producto.name || 'Producto Bike Store MX';
-            img.decoding = 'async';
-            img.addEventListener('error', () => {
-                img.replaceWith(crearFallbackImagen(producto));
-            });
-            mediaEl.replaceChildren(img);
-        } else {
-            mediaEl.replaceChildren(crearFallbackImagen(producto));
+        if (breadcrumbCategoryEl) {
+            breadcrumbCategoryEl.textContent = categoriaNombre;
+            breadcrumbCategoryEl.href = Auth.resolverRutaVista(
+                `catalog.html?category=${encodeURIComponent(categoriaNombre)}`
+            );
         }
+        if (breadcrumbProductEl) {
+            breadcrumbProductEl.textContent = producto.name || 'Producto';
+        }
+
+        renderizarGaleria(producto, categoriaNombre);
 
         categoryEl.textContent = categoriaNombre;
         stockBadgeEl.className = `product-detail-badge ${disponible ? 'is-available' : 'is-out'}`;
@@ -253,13 +534,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         titleEl.textContent = producto.name || 'Producto sin nombre';
-        priceEl.textContent = formateadorPrecio.format(Number(producto.price) || 0);
+        priceEl.textContent = `${formateadorPrecio.format(Number(producto.price) || 0)} MXN`;
         stockTextEl.textContent = disponible
             ? `${stock} ${stock === 1 ? 'unidad disponible' : 'unidades disponibles'}`
             : 'Sin existencias';
         descriptionEl.textContent = producto.description || 'Producto seleccionado del catálogo Bike Store MX.';
 
-        renderizarEspecificaciones(producto);
+        renderizarVariantes(producto, categoriaNombre);
+        renderizarEspecificaciones(producto, categoriaNombre);
         sincronizarCantidad(1);
 
         detailCardEl.hidden = false;
@@ -391,12 +673,15 @@ document.addEventListener('DOMContentLoaded', () => {
         notFoundEl.hidden = true;
         detailCardEl.hidden = true;
         reviewsSectionEl.hidden = true;
+        if (relatedSectionEl) relatedSectionEl.hidden = true;
         limpiarBanner(feedbackEl);
 
         try {
-            const resLista = await API.get('/products', { conAuth: false });
-            const listaProductos = Array.isArray(resLista?.data) ? resLista.data : [];
-            const producto = listaProductos.find((item) => String(item.id) === String(productId)) || null;
+            const resProducto = await API.get(`/products/${encodeURIComponent(productId)}`, {
+                conAuth: false,
+                cacheTtlMs: 60000
+            });
+            const producto = resProducto?.data || null;
 
             if (!producto) {
                 mostrarNoEncontrado('No encontramos el producto solicitado o ya no está disponible.');
@@ -404,10 +689,15 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             renderizarProducto(producto);
-            window.StoreMX?.Charts?.renderizarProducto(producto, listaProductos);
+            renderizarRelacionados(producto.related_products || []);
+            window.StoreMX?.Charts?.renderizarProducto(producto, []);
             await cargarEstadoFavorito();
             await cargarResenas(producto);
         } catch (error) {
+            if (error.status === 404) {
+                mostrarNoEncontrado('No encontramos el producto solicitado o ya no está disponible.');
+                return;
+            }
             const mensaje = error instanceof TypeError
                 ? 'Error de conexión con el servidor. Verifica que la API esté activa.'
                 : (error.message || 'No se pudo cargar la información del producto.');

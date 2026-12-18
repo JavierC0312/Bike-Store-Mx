@@ -14,7 +14,12 @@
     <main id="contenido-principal" class="product-detail-main" tabindex="-1">
         <div class="home-container">
             <nav class="product-breadcrumb" aria-label="Ruta de navegación">
-                <a class="product-back-link" href="catalog.html">← Volver al catálogo</a>
+                <ol class="breadcrumb-list">
+                    <li class="breadcrumb-item"><a href="index.html">Inicio</a></li>
+                    <li class="breadcrumb-item"><a href="catalog.html">Catálogo</a></li>
+                    <li class="breadcrumb-item"><a id="breadcrumb-category" href="catalog.html">Categoría</a></li>
+                    <li id="breadcrumb-product" class="breadcrumb-item is-current" aria-current="page">Producto</li>
+                </ol>
             </nav>
 
             <div id="product-feedback" class="alert-banner" role="status" aria-live="polite"></div>
@@ -25,7 +30,7 @@
             </div>
 
             <section id="product-not-found" class="catalog-empty" hidden>
-                <h1>Producto no encontrado</h1>
+                <h2>Producto no encontrado</h2>
                 <p id="product-not-found-message">
                     No pudimos encontrar el producto solicitado o el enlace es inválido.
                 </p>
@@ -36,7 +41,16 @@
 
             <article id="product-detail-card" class="product-detail-card" hidden>
                 <div class="product-detail-grid">
-                    <div id="product-media" class="product-detail-media"></div>
+                    <div class="product-gallery">
+                        <div id="product-media" class="product-detail-media"></div>
+                        <div
+                            id="product-gallery-thumbs"
+                            class="product-gallery-thumbs"
+                            role="group"
+                            aria-label="Vistas del producto"
+                            hidden
+                        ></div>
+                    </div>
 
                     <div class="product-detail-info">
                         <div class="product-detail-badges">
@@ -53,6 +67,9 @@
                         </div>
 
                         <p id="product-description" class="product-detail-description"></p>
+
+                        <div id="product-variants" class="product-variants" hidden></div>
+                        <p id="product-variant-summary" class="product-variant-summary" hidden></p>
 
                         <ul id="product-specs" class="product-specs" hidden></ul>
 
@@ -168,6 +185,19 @@
                         </form>
                     </div>
                 </div>
+            </section>
+
+            <section
+                id="product-related-section"
+                class="product-related-section"
+                aria-labelledby="related-heading"
+                hidden
+            >
+                <header class="reviews-header">
+                    <h2 id="related-heading" class="reviews-title">Productos relacionados</h2>
+                    <a class="home-inline-link" href="catalog.html">Ver todo el catálogo</a>
+                </header>
+                <div id="product-related-grid" class="product-related-grid"></div>
             </section>
         </div>
     </main>
