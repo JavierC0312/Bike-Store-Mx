@@ -1,6 +1,9 @@
 // src/repositories/orderRepository.js
 const supabase = require('../config/database');
 
+const UMBRAL_ENVIO_GRATIS = 1500;
+const COSTO_ENVIO_ESTANDAR = 199;
+
 const processCheckout = async (userId, shippingAddress) => {
     // 1. Extraemos el carrito actual del usuario
     const { data: cartItems, error: cartError } = await supabase
@@ -12,16 +15,19 @@ const processCheckout = async (userId, shippingAddress) => {
         throw new Error('El carrito está vacío. No se puede procesar el pedido.');
     }
 
-    // 2. Calculamos el Total y verificamos stock en tiempo real
-    let totalAmount = 0;
+    // 2. Calculamos Subtotal, Envío y Total verificando stock en tiempo real
+    let subtotal = 0;
     for (const item of cartItems) {
         if (item.products.stock < item.quantity) {
             throw new Error(`Stock insuficiente para el producto ID: ${item.product_id}`);
         }
-        totalAmount += (item.products.price * item.quantity);
+        subtotal += (Number(item.products.price) || 0) * item.quantity;
     }
 
-    // 3. Generamos la Orden (Cabecera)
+    const shippingCost = subtotal >= UMBRAL_ENVIO_GRATIS ? 0 : COSTO_ENVIO_ESTANDAR;
+    const totalAmount = subtotal + shippingCost;
+
+    // 3. Generamos la Orden (Cabecera) con el total unificado (subtotal + envío)
     const { data: order, error: orderError } = await supabase
         .from('orders')
         .insert([{ user_id: userId, total_amount: totalAmount, shipping_address: shippingAddress, status: 'pendiente' }])
@@ -48,13 +54,7 @@ const processCheckout = async (userId, shippingAddress) => {
     // 6. Vaciamos el carrito del usuario
     await supabase.from('cart_items').delete().eq('user_id', userId);
 
-    // 7. Generamos un intento de pago simulado
-    const { data: payment } = await supabase
-        .from('payments')
-        .insert([{ order_id: order.id, provider: 'stripe', amount: totalAmount, status: 'pendiente' }])
-        .select().single();
-
-    return { order, payment };
+    return { order, subtotal, shippingCost, totalAmount };
 };
 
 // Obtener pedidos del cliente

@@ -126,6 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!Auth.estaAutenticado()) {
             agregarCarritoInvitado(producto);
+            window.dispatchEvent(new CustomEvent('storemx:cart-updated'));
             notificar(`"${producto.name}" agregado al carrito.`, 'success');
             return;
         }
@@ -145,6 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 productId: producto.id,
                 quantity: 1
             });
+            window.dispatchEvent(new CustomEvent('storemx:cart-updated'));
             notificar(res?.message || `"${producto.name}" agregado al carrito.`, 'success');
         } catch (error) {
             notificar(error.message || 'No se pudo agregar al carrito.', 'error');

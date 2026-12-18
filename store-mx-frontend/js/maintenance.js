@@ -399,7 +399,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    window.addEventListener('storemx:session-changed', () => {
+    window.addEventListener('storemx:session-changed', (event) => {
+        if (event?.detail?.redirigiendo) return;
         if (!Auth.estaAutenticado()) {
             window.location.replace(Auth.resolverRutaVista('login.html?redirect=maintenance.html'));
         } else if (Auth.obtenerRolUsuario().id !== 5) {

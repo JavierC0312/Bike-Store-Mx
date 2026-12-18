@@ -73,10 +73,42 @@ const deleteProduct = async (req, res) => {
     }
 };
 
+const getProductReviews = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const reviews = await productService.fetchProductReviews(id);
+
+        res.status(200).json({
+            status: 'success',
+            results: reviews.length,
+            data: reviews
+        });
+    } catch (error) {
+        res.status(error.statusCode || 400).json({ status: 'error', message: error.message });
+    }
+};
+
+const createProductReview = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const review = await productService.addProductReview(id, req.user.id, req.body);
+
+        res.status(201).json({
+            status: 'success',
+            message: 'Reseña publicada correctamente.',
+            data: review
+        });
+    } catch (error) {
+        res.status(error.statusCode || 400).json({ status: 'error', message: error.message });
+    }
+};
+
 module.exports = {
     getProducts,
     getProductById,
     createNewProduct,
     updateProduct,
-    deleteProduct
+    deleteProduct,
+    getProductReviews,
+    createProductReview
 };

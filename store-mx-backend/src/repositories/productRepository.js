@@ -103,10 +103,59 @@ const deactivateProduct = async (productId) => {
     return data;
 };
 
+// Obtener reseñas de un producto con nombre del autor
+const getProductReviews = async (productId) => {
+    const { data, error } = await supabase
+        .from('reviews')
+        .select('id, product_id, user_id, rating, comment, created_at, users(first_name, last_name)')
+        .eq('product_id', productId)
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        throw crearErrorRepo('Error al consultar las reseñas del producto.', 400);
+    }
+    return data || [];
+};
+
+// Verificar si un usuario ya publicó una reseña en el producto
+const findUserReviewForProduct = async (productId, userId) => {
+    const { data, error } = await supabase
+        .from('reviews')
+        .select('id')
+        .eq('product_id', productId)
+        .eq('user_id', userId)
+        .maybeSingle();
+
+    if (error && error.code !== 'PGRST116') {
+        throw crearErrorRepo('Error al verificar reseñas previas.', 400);
+    }
+    return data || null;
+};
+
+// Crear reseña verificada para un producto
+const createProductReview = async (productId, userId, { rating, comment }) => {
+    const { data, error } = await supabase
+        .from('reviews')
+        .insert([{ product_id: productId, user_id: userId, rating, comment }])
+        .select('id, product_id, user_id, rating, comment, created_at, users(first_name, last_name)')
+        .single();
+
+    if (error) {
+        if (error.code === '23505') {
+            throw crearErrorRepo('Ya publicaste una reseña para este producto.', 409);
+        }
+        throw crearErrorRepo('Error al guardar la reseña del producto.', 400);
+    }
+    return data;
+};
+
 module.exports = {
     getAllProducts,
     getProductById,
     createProduct,
     updateProduct,
-    deactivateProduct
+    deactivateProduct,
+    getProductReviews,
+    findUserReviewForProduct,
+    createProductReview
 };

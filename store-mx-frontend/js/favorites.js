@@ -81,6 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 productId: producto.id,
                 quantity: 1
             });
+            window.dispatchEvent(new CustomEvent('storemx:cart-updated'));
             notificar(res?.message || `"${producto.name}" agregado al carrito.`, 'success');
         } catch (error) {
             notificar(error.message || 'No se pudo agregar al carrito.', 'error');
@@ -288,7 +289,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    window.addEventListener('storemx:session-changed', () => {
+    window.addEventListener('storemx:session-changed', (event) => {
+        if (event?.detail?.redirigiendo) return;
         if (!Auth.estaAutenticado() || Auth.obtenerRolUsuario().id !== 2) {
             window.location.replace(Auth.resolverRutaVista('login.html?redirect=favorites.html'));
         }

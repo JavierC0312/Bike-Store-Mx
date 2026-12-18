@@ -550,7 +550,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    window.addEventListener('storemx:session-changed', () => {
+    window.addEventListener('storemx:session-changed', (event) => {
+        if (event?.detail?.redirigiendo) return;
         if (!Auth.estaAutenticado() || Auth.obtenerRolUsuario().id !== 2) {
             window.location.replace(Auth.resolverRutaVista('login.html?redirect=support.html'));
         }

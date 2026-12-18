@@ -5,7 +5,6 @@ document.addEventListener('DOMContentLoaded', () => {
     'use strict';
 
     const CLAVE_CARRITO_INVITADO = 'storemx_cart_guest';
-    const PREFIJO_RESENAS_LOCAL = 'storemx_product_reviews_';
     const Auth = window.StoreMX?.Auth;
     const API = window.StoreMX?.API;
     const UI = window.StoreMX?.UI;
@@ -283,22 +282,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const obtenerResenasLocales = (id) => {
-        try {
-            const raw = localStorage.getItem(`${PREFIJO_RESENAS_LOCAL}${id}`);
-            const parsed = raw ? JSON.parse(raw) : [];
-            return Array.isArray(parsed) ? parsed : [];
-        } catch {
-            return [];
-        }
-    };
-
-    const guardarResenaLocal = (id, resena) => {
-        const actuales = obtenerResenasLocales(id);
-        actuales.unshift(resena);
-        localStorage.setItem(`${PREFIJO_RESENAS_LOCAL}${id}`, JSON.stringify(actuales));
-    };
-
     const formatearFecha = (fechaIso) => {
         if (!fechaIso) return 'Reciente';
         const fecha = new Date(fechaIso);
@@ -385,10 +368,15 @@ document.addEventListener('DOMContentLoaded', () => {
         reviewFormEl.hidden = false;
     };
 
-    const cargarResenas = (producto) => {
-        const resenasApi = Array.isArray(producto?.reviews) ? producto.reviews : [];
-        const resenasLocales = obtenerResenasLocales(producto.id);
-        resenasActuales = [...resenasLocales, ...resenasApi];
+    const cargarResenas = async (producto) => {
+        try {
+            const res = await API.get(`/products/${encodeURIComponent(producto.id)}/reviews`, {
+                conAuth: false
+            });
+            resenasActuales = Array.isArray(res?.data) ? res.data : [];
+        } catch {
+            resenasActuales = Array.isArray(producto?.reviews) ? producto.reviews : [];
+        }
         renderizarResenas();
         actualizarFormularioResena();
     };
@@ -418,7 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
             renderizarProducto(producto);
             window.StoreMX?.Charts?.renderizarProducto(producto, listaProductos);
             await cargarEstadoFavorito();
-            cargarResenas(producto);
+            await cargarResenas(producto);
         } catch (error) {
             const mensaje = error instanceof TypeError
                 ? 'Error de conexión con el servidor. Verifica que la API esté activa.'
@@ -454,6 +442,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!Auth.estaAutenticado()) {
             agregarCarritoInvitado(productoActual, cantidad);
+            window.dispatchEvent(new CustomEvent('storemx:cart-updated'));
             notificar(`Agregaste ${cantidad} ${cantidad === 1 ? 'unidad' : 'unidades'} al carrito.`, 'success');
             return;
         }
@@ -473,6 +462,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 productId: productoActual.id,
                 quantity: cantidad
             });
+            window.dispatchEvent(new CustomEvent('storemx:cart-updated'));
             notificar(res?.message || `"${productoActual.name}" agregado al carrito.`, 'success');
         } catch (error) {
             notificar(error.message || 'No se pudo agregar al carrito.', 'error');
@@ -552,36 +542,22 @@ document.addEventListener('DOMContentLoaded', () => {
         submitReviewBtn.textContent = 'Publicando...';
 
         try {
-            let nuevaResena = {
+            const res = await API.post(`/products/${encodeURIComponent(productoActual.id)}/reviews`, {
+                rating,
+                comment
+            });
+            const nuevaResena = {
                 author: autor,
                 rating,
                 comment,
-                created_at: new Date().toISOString()
+                created_at: new Date().toISOString(),
+                ...(res?.data || {})
             };
-
-            try {
-                const res = await API.post(`/products/${encodeURIComponent(productoActual.id)}/reviews`, {
-                    rating,
-                    comment
-                });
-                if (res?.data) {
-                    nuevaResena = {
-                        ...nuevaResena,
-                        ...res.data,
-                        author: res.data.author || autor
-                    };
-                }
-            } catch (errorApi) {
-                if (errorApi.status !== 404) {
-                    throw errorApi;
-                }
-                guardarResenaLocal(productoActual.id, nuevaResena);
-            }
 
             resenasActuales.unshift(nuevaResena);
             renderizarResenas();
             reviewFormEl.reset();
-            mostrarBanner(reviewFeedbackEl, '¡Gracias! Tu reseña fue publicada.', 'success');
+            mostrarBanner(reviewFeedbackEl, res?.message || '¡Gracias! Tu reseña fue publicada.', 'success');
             notificar('Reseña publicada correctamente.', 'success');
         } catch (error) {
             mostrarBanner(reviewFeedbackEl, error.message || 'No se pudo publicar la reseña.', 'error');

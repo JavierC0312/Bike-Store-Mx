@@ -12,16 +12,17 @@ router.post('/register', authController.register);
 router.post('/login', authController.login);
 // Ruta pública para Google/Facebook OAuth
 router.post('/oauth', authController.loginOAuth);
+// Solicitud de recuperación de contraseña
+router.post('/forgot-password', authController.forgotPassword);
 
-// ================= RUTAS DE PRUEBA DE SEGURIDAD =================
+// ================= RUTAS DE PERFIL Y SEGURIDAD =================
 
-// Ruta protegida general (Cualquier usuario logueado puede entrar)
-router.get('/perfil', protect, (req, res) => {
-    res.status(200).json({ 
-        message: '¡Tienes acceso a tu perfil privado!', 
-        datosUsuarioDelToken: req.user 
-    });
-});
+// Ruta protegida general (Cualquier usuario logueado puede consultar y actualizar su perfil)
+router.get('/perfil', protect, authController.getProfile);
+router.put('/perfil', protect, authController.updateProfile);
+router.patch('/perfil', protect, authController.updateProfile);
+router.patch('/password', protect, authController.changePassword);
+router.put('/password', protect, authController.changePassword);
 
 // Ruta ultra-secreta (Solo Administradores - Rol 4)
 router.get('/panel-admin', protect, restrictTo(4), (req, res) => {

@@ -19,6 +19,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnRegisterSubmit = document.getElementById('btn-register-submit');
     const btnGoogle = document.getElementById('btn-google');
     const btnFacebook = document.getElementById('btn-facebook');
+    const registerLegalCheck = document.getElementById('register-legal-accept');
+
+    const forgotOpenBtn = document.getElementById('btn-open-forgot-modal');
+    const forgotModalBackdrop = document.getElementById('forgot-password-modal-backdrop');
+    const forgotModal = document.getElementById('forgot-password-modal');
+    const forgotModalCloseBtn = document.getElementById('forgot-password-modal-close');
+    const forgotCancelBtn = document.getElementById('btn-cancel-forgot-modal');
+    const forgotForm = document.getElementById('forgot-password-form');
+    const forgotEmailInput = document.getElementById('forgot-email');
+    const forgotFeedbackEl = document.getElementById('forgot-password-feedback');
+    const forgotSubmitBtn = document.getElementById('btn-submit-forgot');
+
+    const legalModalBackdrop = document.getElementById('legal-modal-backdrop');
+    const legalModal = document.getElementById('legal-modal');
+    const legalModalTitle = document.getElementById('legal-modal-title');
+    const legalModalBody = document.getElementById('legal-modal-body');
+    const legalModalCloseBtn = document.getElementById('legal-modal-close');
+    const legalCloseFooterBtn = document.getElementById('btn-close-legal-modal');
+    const openPrivacyBtn = document.getElementById('btn-open-privacy');
+    const openTermsBtn = document.getElementById('btn-open-terms');
 
     const sessionNotice = document.getElementById('session-notice');
     const sessionNoticeText = document.getElementById('session-notice-text');
@@ -27,13 +47,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const botonesInteractivos = [btnLoginSubmit, btnRegisterSubmit, btnGoogle, btnFacebook];
     let solicitudEnCurso = false;
+    let ultimoElementoEnfocado = null;
 
     const esCorreoValido = (correo) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo);
 
-    const obtenerRutaDestino = () => {
+    const obtenerRutaPorRol = (usuario = null) => {
+        const rol = authHelper
+            ? authHelper.obtenerRolUsuario(usuario || undefined)
+            : { id: Number(usuario?.role_id) || 2 };
+
+        if (rol.id === 3) return { ruta: 'seller.html', etiqueta: 'Ir al Panel Vendedor' };
+        if (rol.id === 4) return { ruta: 'admin.html', etiqueta: 'Ir al Panel Admin' };
+        if (rol.id === 5) return { ruta: 'maintenance.html', etiqueta: 'Ir al Panel Técnico' };
+        return { ruta: RUTA_DESTINO_POR_DEFECTO, etiqueta: 'Ir al catálogo' };
+    };
+
+    const obtenerRutaDestino = (usuario = null) => {
+        const rutaPorRol = obtenerRutaPorRol(usuario).ruta;
         const params = new URLSearchParams(window.location.search);
         const redirect = params.get('redirect');
-        if (!redirect) return RUTA_DESTINO_POR_DEFECTO;
+        if (!redirect) return rutaPorRol;
 
         const rutaLimpia = redirect.trim();
         const esRelativaSegura =
@@ -42,13 +75,17 @@ document.addEventListener('DOMContentLoaded', () => {
             !rutaLimpia.startsWith('\\') &&
             !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rutaLimpia);
 
-        return esRelativaSegura ? rutaLimpia : RUTA_DESTINO_POR_DEFECTO;
+        return esRelativaSegura ? rutaLimpia : rutaPorRol;
     };
 
     const limpiarErroresCampos = () => {
         document.querySelectorAll('.form-control.is-invalid').forEach((campo) => {
             campo.classList.remove('is-invalid');
+            campo.removeAttribute('aria-invalid');
         });
+        if (registerLegalCheck) {
+            registerLegalCheck.removeAttribute('aria-invalid');
+        }
     };
 
     const mostrarMensaje = (texto, tipo = 'error') => {
@@ -66,6 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const marcarCampoInvalido = (campo, mensaje) => {
         limpiarErroresCampos();
         campo.classList.add('is-invalid');
+        campo.setAttribute('aria-invalid', 'true');
         campo.focus();
         mostrarMensaje(mensaje, 'error');
     };
@@ -142,15 +180,16 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const guardarSesionYRedirigir = (data, mensajeExito) => {
+        const usuario = data.user || {};
         if (authHelper) {
-            authHelper.guardarSesion(data.token, data.user || {});
+            authHelper.guardarSesion(data.token, usuario);
         } else {
             localStorage.setItem('token', data.token);
-            localStorage.setItem('user', JSON.stringify(data.user || {}));
+            localStorage.setItem('user', JSON.stringify(usuario));
         }
 
         mostrarMensaje(mensajeExito, 'success');
-        const destino = obtenerRutaDestino();
+        const destino = obtenerRutaDestino(usuario);
 
         // Mantenemos los botones bloqueados durante la transición para evitar envíos duplicados
         botonesInteractivos.forEach((boton) => {
@@ -183,6 +222,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const identificador = usuarioGuardado?.first_name
             ? `${usuarioGuardado.first_name} ${usuarioGuardado.last_name || ''}`.trim()
             : (usuarioGuardado?.email || 'usuario');
+
+        const infoRol = obtenerRutaPorRol(usuarioGuardado);
+        if (btnContinueSession) {
+            btnContinueSession.textContent = infoRol.etiqueta;
+        }
 
         sessionNoticeText.textContent = `Ya tienes una sesión activa como ${identificador}.`;
         sessionNotice.hidden = false;
@@ -307,6 +351,16 @@ document.addEventListener('DOMContentLoaded', () => {
             marcarCampoInvalido(confirmPasswordInput, 'Las contraseñas no coinciden.');
             return;
         }
+        if (registerLegalCheck && !registerLegalCheck.checked) {
+            limpiarErroresCampos();
+            registerLegalCheck.setAttribute('aria-invalid', 'true');
+            registerLegalCheck.focus();
+            mostrarMensaje(
+                'Debes aceptar el Aviso de Privacidad y los Términos y Condiciones para crear tu cuenta.',
+                'error'
+            );
+            return;
+        }
 
         establecerCarga(btnRegisterSubmit, true, 'Creando cuenta...');
         try {
@@ -356,6 +410,140 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnGoogle.addEventListener('click', () => manejarInicioSocial('google', btnGoogle));
     btnFacebook.addEventListener('click', () => manejarInicioSocial('facebook', btnFacebook));
+
+    const abrirModalAuth = (backdrop, modal, botonOrigen = null) => {
+        if (!backdrop || !modal) return;
+        ultimoElementoEnfocado = botonOrigen || document.activeElement;
+        backdrop.hidden = false;
+        document.body.classList.add('modal-open');
+        modal.focus();
+    };
+
+    const cerrarModalAuth = (backdrop) => {
+        if (!backdrop || backdrop.hidden) return;
+        backdrop.hidden = true;
+        document.body.classList.remove('modal-open');
+        if (ultimoElementoEnfocado && typeof ultimoElementoEnfocado.focus === 'function') {
+            ultimoElementoEnfocado.focus();
+        }
+        ultimoElementoEnfocado = null;
+    };
+
+    const mostrarModalLegal = (tipo, botonOrigen) => {
+        if (!legalModalTitle || !legalModalBody) return;
+        const esPrivacidad = tipo === 'privacy';
+        legalModalTitle.textContent = esPrivacidad
+            ? 'Aviso de Privacidad — Bike Store MX'
+            : 'Términos y Condiciones — Bike Store MX';
+
+        const parrafos = esPrivacidad
+            ? [
+                'Bike Store MX utiliza tu nombre y correo electrónico exclusivamente para gestionar tu cuenta, procesar compras, coordinar envíos dentro de México y brindar seguimiento de soporte.',
+                'Tus contraseñas se almacenan cifradas y nunca compartimos tus datos con terceros ajenos a la operación logística o de pasarela de pago elegida.',
+                'Puedes consultar o actualizar tus datos en cualquier momento desde la sección Mi Perfil o escribiendo a contacto@storemx.com.'
+            ]
+            : [
+                'Los precios publicados en Bike Store MX están expresados en pesos mexicanos (MXN). Los pedidos iguales o superiores a $1,500.00 MXN cuentan con envío estándar gratuito; pedidos menores aplican envío de $199.00 MXN.',
+                'Todas las compras están sujetas a disponibilidad de inventario en tiempo real y seguimiento mediante folio de pedido.',
+                'Al crear una cuenta te comprometes a proporcionar información verídica de entrega y a usar los espacios comunitarios de forma respetuosa.'
+            ];
+
+        const fragmento = document.createDocumentFragment();
+        parrafos.forEach((texto) => {
+            const p = document.createElement('p');
+            p.textContent = texto;
+            fragmento.appendChild(p);
+        });
+        legalModalBody.replaceChildren(fragmento);
+        abrirModalAuth(legalModalBackdrop, legalModal, botonOrigen);
+    };
+
+    if (forgotOpenBtn) {
+        forgotOpenBtn.addEventListener('click', () => {
+            if (forgotFeedbackEl) {
+                forgotFeedbackEl.className = 'alert-banner';
+                forgotFeedbackEl.textContent = '';
+            }
+            if (forgotEmailInput) {
+                forgotEmailInput.classList.remove('is-invalid');
+                forgotEmailInput.value = document.getElementById('login-email')?.value?.trim() || '';
+            }
+            abrirModalAuth(forgotModalBackdrop, forgotModal, forgotOpenBtn);
+        });
+    }
+
+    if (forgotForm) {
+        forgotForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (!forgotEmailInput || !forgotFeedbackEl) return;
+
+            const email = forgotEmailInput.value.trim();
+            forgotEmailInput.classList.remove('is-invalid');
+            forgotFeedbackEl.className = 'alert-banner';
+            forgotFeedbackEl.textContent = '';
+
+            if (!email || !esCorreoValido(email)) {
+                forgotEmailInput.classList.add('is-invalid');
+                forgotEmailInput.focus();
+                forgotFeedbackEl.className = 'alert-banner is-visible alert-error';
+                forgotFeedbackEl.textContent = 'Ingresa un correo electrónico válido.';
+                return;
+            }
+
+            forgotSubmitBtn.disabled = true;
+            forgotSubmitBtn.textContent = 'Enviando...';
+
+            try {
+                const payload = apiHelper
+                    ? await apiHelper.post('/auth/forgot-password', { email }, {
+                        conAuth: false,
+                        manejarNoAutorizado: false
+                    })
+                    : await (async () => {
+                        const r = await fetch('http://localhost:3000/api/v1/auth/forgot-password', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ email })
+                        });
+                        const j = await r.json().catch(() => null);
+                        if (!r.ok) throw new Error(j?.message || 'No se pudo enviar la solicitud.');
+                        return j;
+                    })();
+
+                forgotFeedbackEl.className = 'alert-banner is-visible alert-success';
+                forgotFeedbackEl.textContent =
+                    payload?.message || 'Si el correo está registrado, recibirás instrucciones pronto.';
+            } catch (error) {
+                forgotFeedbackEl.className = 'alert-banner is-visible alert-error';
+                forgotFeedbackEl.textContent = error.message || 'No se pudo procesar la solicitud.';
+            } finally {
+                forgotSubmitBtn.disabled = false;
+                forgotSubmitBtn.textContent = 'Enviar solicitud';
+            }
+        });
+    }
+
+    if (openPrivacyBtn) openPrivacyBtn.addEventListener('click', () => mostrarModalLegal('privacy', openPrivacyBtn));
+    if (openTermsBtn) openTermsBtn.addEventListener('click', () => mostrarModalLegal('terms', openTermsBtn));
+    if (forgotModalCloseBtn) forgotModalCloseBtn.addEventListener('click', () => cerrarModalAuth(forgotModalBackdrop));
+    if (forgotCancelBtn) forgotCancelBtn.addEventListener('click', () => cerrarModalAuth(forgotModalBackdrop));
+    if (legalModalCloseBtn) legalModalCloseBtn.addEventListener('click', () => cerrarModalAuth(legalModalBackdrop));
+    if (legalCloseFooterBtn) legalCloseFooterBtn.addEventListener('click', () => cerrarModalAuth(legalModalBackdrop));
+
+    [forgotModalBackdrop, legalModalBackdrop].filter(Boolean).forEach((backdrop) => {
+        backdrop.addEventListener('click', (event) => {
+            if (event.target === backdrop) cerrarModalAuth(backdrop);
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        if (legalModalBackdrop && !legalModalBackdrop.hidden) {
+            cerrarModalAuth(legalModalBackdrop);
+        } else if (forgotModalBackdrop && !forgotModalBackdrop.hidden) {
+            cerrarModalAuth(forgotModalBackdrop);
+        }
+    });
 
     // Inicialización según URL (?mode=register, #register o ?sesion=cerrada) y sesión guardada
     const paramsIniciales = new URLSearchParams(window.location.search);

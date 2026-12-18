@@ -38,6 +38,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const shippingEl = document.getElementById('checkout-shipping');
     const totalEl = document.getElementById('checkout-total');
     const shippingNoteEl = document.getElementById('checkout-shipping-note');
+    const mobileItemsCountEl = document.getElementById('checkout-mobile-items-count');
+    const mobileSubtotalEl = document.getElementById('checkout-mobile-subtotal');
+    const mobileShippingEl = document.getElementById('checkout-mobile-shipping');
+    const mobileTotalEl = document.getElementById('checkout-mobile-total');
 
     const successCardEl = document.getElementById('checkout-success-card');
     const successMsgEl = document.getElementById('checkout-success-message');
@@ -209,6 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const renderizarResumen = (items) => {
         const fragmento = document.createDocumentFragment();
         let subtotal = 0;
+        let totalPiezas = 0;
 
         items.forEach((item) => {
             const prod = item.products || {};
@@ -216,6 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const cantidad = Math.max(1, Number(item.quantity) || 1);
             const totalLinea = precioUnitario * cantidad;
             subtotal += totalLinea;
+            totalPiezas += cantidad;
 
             const li = document.createElement('li');
             li.className = 'checkout-summary-item';
@@ -247,6 +253,13 @@ document.addEventListener('DOMContentLoaded', () => {
         shippingEl.textContent = envio === 0 ? 'Gratis' : formateadorPrecio.format(envio);
         totalEl.textContent = formateadorPrecio.format(total);
 
+        if (mobileItemsCountEl) {
+            mobileItemsCountEl.textContent = `${totalPiezas} ${totalPiezas === 1 ? 'artículo' : 'artículos'}`;
+        }
+        if (mobileSubtotalEl) mobileSubtotalEl.textContent = formateadorPrecio.format(subtotal);
+        if (mobileShippingEl) mobileShippingEl.textContent = envio === 0 ? 'Gratis' : formateadorPrecio.format(envio);
+        if (mobileTotalEl) mobileTotalEl.textContent = formateadorPrecio.format(total);
+
         if (subtotal < UMBRAL_ENVIO_GRATIS) {
             shippingNoteEl.textContent = 'Incluye envío estándar estimado ($199.00 MXN).';
         } else {
@@ -269,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return div;
     };
 
-    const mostrarConfirmacion = ({ order, provider, clientSecret, shippingAddress, errorPago }) => {
+    const mostrarConfirmacion = ({ order, subtotal, shippingCost, provider, paymentReference, shippingAddress, errorPago }) => {
         layoutEl.hidden = true;
         emptyEl.hidden = true;
         successCardEl.hidden = false;
@@ -283,13 +296,19 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const direccionTexto = `${shippingAddress.calle} ${shippingAddress.numero}, Col. ${shippingAddress.colonia}, ${shippingAddress.ciudad}, ${shippingAddress.estado}, CP ${shippingAddress.cp}`;
+        const totalOrden = Number(order.total_amount) || 0;
+        const envioTexto = Number(shippingCost) === 0
+            ? 'Gratis'
+            : formateadorPrecio.format(Number(shippingCost) || 0);
 
         const detalles = [
             crearDetalleConfirmacion('Número de pedido', `#${order.id}`),
             crearDetalleConfirmacion('Estado del pedido', order.status || 'pendiente'),
             crearDetalleConfirmacion('Pasarela seleccionada', NOMBRES_PASARELA[provider] || provider),
-            crearDetalleConfirmacion('Total del pedido', formateadorPrecio.format(Number(order.total_amount) || 0)),
-            crearDetalleConfirmacion('Referencia de pago', clientSecret || 'Pendiente de generar'),
+            crearDetalleConfirmacion('Subtotal productos', formateadorPrecio.format(Number(subtotal) || totalOrden)),
+            crearDetalleConfirmacion('Costo de envío', envioTexto),
+            crearDetalleConfirmacion('Total del pedido', `${formateadorPrecio.format(totalOrden)} MXN`),
+            crearDetalleConfirmacion('Folio de pago', paymentReference || 'Registrado en tu pedido'),
             crearDetalleConfirmacion('Dirección de entrega', direccionTexto)
         ];
 
@@ -368,9 +387,13 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const resOrden = await API.post('/orders/checkout', { shippingAddress });
             ordenCreada = resOrden?.data?.order;
+            const subtotalOrden = resOrden?.data?.subtotal ?? ordenCreada?.total_amount;
+            const envioOrden = resOrden?.data?.shippingCost ?? 0;
             if (!ordenCreada?.id) {
                 throw new Error('No se recibió el identificador del pedido generado.');
             }
+
+            window.dispatchEvent(new CustomEvent('storemx:cart-updated', { detail: { cantidad: 0 } }));
 
             try {
                 const resPago = await API.post('/payments/intent', {
@@ -381,16 +404,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 notificar('¡Pedido confirmado! Intención de pago generada.', 'success');
                 mostrarConfirmacion({
                     order: ordenCreada,
+                    subtotal: subtotalOrden,
+                    shippingCost: envioOrden,
                     provider,
-                    clientSecret: resPago?.data?.clientSecret,
+                    paymentReference: resPago?.data?.paymentReference || resPago?.data?.transactionId,
                     shippingAddress
                 });
             } catch (errorPago) {
                 notificar('Pedido creado, pero falló la pasarela de pago.', 'info');
                 mostrarConfirmacion({
                     order: ordenCreada,
+                    subtotal: subtotalOrden,
+                    shippingCost: envioOrden,
                     provider,
-                    clientSecret: null,
+                    paymentReference: null,
                     shippingAddress,
                     errorPago: errorPago.message || 'Error en pasarela'
                 });
@@ -406,7 +433,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    window.addEventListener('storemx:session-changed', () => {
+    window.addEventListener('storemx:session-changed', (event) => {
+        if (event?.detail?.redirigiendo) return;
         if (!Auth.estaAutenticado() || Auth.obtenerRolUsuario().id !== 2) {
             window.location.replace(Auth.resolverRutaVista('login.html?redirect=checkout.html'));
         }

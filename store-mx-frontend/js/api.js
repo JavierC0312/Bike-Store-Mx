@@ -90,7 +90,8 @@
         }));
     };
 
-    const limpiarSesion = () => {
+    const limpiarSesion = (opciones = {}) => {
+        const { redirigiendo = false } = opciones;
         try {
             global.localStorage.removeItem(CLAVE_TOKEN);
             global.localStorage.removeItem(CLAVE_USUARIO);
@@ -98,7 +99,7 @@
             // Ignorar si localStorage no está disponible
         }
         global.dispatchEvent(new CustomEvent('storemx:session-changed', {
-            detail: { autenticado: false, usuario: null }
+            detail: { autenticado: false, usuario: null, redirigiendo: Boolean(redirigiendo) }
         }));
     };
 
@@ -108,7 +109,7 @@
             destino = resolverRutaVista('login.html?sesion=cerrada')
         } = opciones;
 
-        limpiarSesion();
+        limpiarSesion({ redirigiendo: Boolean(redirigir) });
 
         if (redirigir) {
             global.location.replace(destino);

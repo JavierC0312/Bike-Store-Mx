@@ -3,13 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Inicia sesión o crea tu cuenta en Bike Store MX para comprar bicicletas, seguir tus pedidos y acceder a tu panel.">
     <title>Acceso | Bike Store MX</title>
     <link rel="stylesheet" href="../css/theme.css">
 </head>
 <body data-page="login.html">
+    <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
     <header id="app-navbar"></header>
 
-    <main class="auth-page">
+    <main id="contenido-principal" class="auth-page" tabindex="-1">
         <section class="auth-container" aria-labelledby="auth-heading">
             <header class="auth-header">
                 <img
@@ -103,6 +105,12 @@
                                 Mostrar
                             </button>
                         </div>
+                    </div>
+
+                    <div class="auth-helper-row">
+                        <button type="button" id="btn-open-forgot-modal" class="auth-legal-link">
+                            ¿Olvidaste tu contraseña?
+                        </button>
                     </div>
 
                     <button type="submit" id="btn-login-submit" class="btn-block">
@@ -206,6 +214,24 @@
                         </div>
                     </div>
 
+                    <div class="form-group auth-legal-group">
+                        <label class="auth-legal-check" for="register-legal-accept">
+                            <input
+                                type="checkbox"
+                                id="register-legal-accept"
+                                name="legal_accept"
+                                required
+                            >
+                            <span>
+                                Acepto el
+                                <button type="button" id="btn-open-privacy" class="auth-legal-link">Aviso de Privacidad</button>
+                                y los
+                                <button type="button" id="btn-open-terms" class="auth-legal-link">Términos y Condiciones</button>
+                                de Bike Store MX.
+                            </span>
+                        </label>
+                    </div>
+
                     <button type="submit" id="btn-register-submit" class="btn-block">
                         Crear Cuenta
                     </button>
@@ -232,6 +258,89 @@
     </main>
 
     <footer id="app-footer"></footer>
+
+    <!-- Modal: Recuperar contraseña -->
+    <div id="forgot-password-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="forgot-password-modal"
+            class="blog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="forgot-password-title"
+            tabindex="-1"
+        >
+            <header class="blog-modal-header">
+                <div>
+                    <h2 id="forgot-password-title" class="blog-modal-title">Recuperar contraseña</h2>
+                    <p class="support-panel-subtitle">
+                        Ingresa el correo electrónico de tu cuenta para recibir instrucciones de recuperación.
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    id="forgot-password-modal-close"
+                    class="blog-modal-close"
+                    aria-label="Cerrar recuperación de contraseña"
+                >
+                    ×
+                </button>
+            </header>
+
+            <div id="forgot-password-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+            <form id="forgot-password-form" novalidate>
+                <div class="form-group">
+                    <label for="forgot-email">Correo electrónico registrado</label>
+                    <input
+                        type="email"
+                        id="forgot-email"
+                        class="form-control"
+                        required
+                        autocomplete="email"
+                        placeholder="ejemplo@storemx.com"
+                    >
+                </div>
+                <div class="confirm-modal-actions">
+                    <button type="button" id="btn-cancel-forgot-modal" class="btn-nav">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="btn-submit-forgot" class="btn-nav btn-nav-primary">
+                        Enviar solicitud
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Aviso de Privacidad / Términos -->
+    <div id="legal-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="legal-modal"
+            class="blog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="legal-modal-title"
+            tabindex="-1"
+        >
+            <header class="blog-modal-header">
+                <h2 id="legal-modal-title" class="blog-modal-title">Aviso de Privacidad</h2>
+                <button
+                    type="button"
+                    id="legal-modal-close"
+                    class="blog-modal-close"
+                    aria-label="Cerrar información legal"
+                >
+                    ×
+                </button>
+            </header>
+            <div id="legal-modal-body" class="blog-rich-document"></div>
+            <div class="confirm-modal-actions">
+                <button type="button" id="btn-close-legal-modal" class="btn-nav btn-nav-primary">
+                    Entendido
+                </button>
+            </div>
+        </div>
+    </div>
 
     <script src="../js/api.js"></script>
     <script src="../js/layout.js"></script>

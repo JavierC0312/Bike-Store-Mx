@@ -187,6 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
         subtotalEl.textContent = formateadorPrecio.format(subtotal);
         shippingEl.textContent = envio === 0 ? 'Gratis' : formateadorPrecio.format(envio);
         totalEl.textContent = formateadorPrecio.format(total);
+        window.dispatchEvent(new CustomEvent('storemx:cart-updated', { detail: { cantidad: totalPiezas } }));
 
         if (subtotal > 0 && subtotal < UMBRAL_ENVIO_GRATIS) {
             const faltante = formateadorPrecio.format(UMBRAL_ENVIO_GRATIS - subtotal);
@@ -332,6 +333,7 @@ document.addEventListener('DOMContentLoaded', () => {
             emptyMsgEl.textContent = 'Explora nuestro catálogo para agregar bicicletas, refacciones o accesorios a tu pedido.';
             emptyEl.hidden = false;
             itemsListEl.replaceChildren();
+            window.dispatchEvent(new CustomEvent('storemx:cart-updated', { detail: { cantidad: 0 } }));
             return;
         }
 
@@ -550,7 +552,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    window.addEventListener('storemx:session-changed', () => {
+    window.addEventListener('storemx:session-changed', (event) => {
+        if (event?.detail?.redirigiendo) return;
         cargarCarrito(true);
     });
 

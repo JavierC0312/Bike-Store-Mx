@@ -51,16 +51,44 @@ const createPaymentIntent = async (userId, orderId, provider) => {
             throw new Error('Proveedor de pago no soportado. Elige stripe, paypal o mercadopago.');
     }
 
-    // 3. Registramos el intento de pago
-    await supabase.from('payments').insert([{
-        order_id: order.id,
-        provider: provider,
-        transaction_id: externalTransactionId,
-        amount: order.total_amount,
-        status: 'pendiente'
-    }]);
+    // 3. Evitamos duplicados: actualizamos si ya existe un intento pendiente para este pedido
+    const { data: existingPending } = await supabase
+        .from('payments')
+        .select('id')
+        .eq('order_id', order.id)
+        .eq('status', 'pendiente')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
-    return { provider, clientSecret, orderId: order.id };
+    if (existingPending?.id) {
+        await supabase
+            .from('payments')
+            .update({
+                provider: provider.toLowerCase(),
+                transaction_id: externalTransactionId,
+                amount: order.total_amount
+            })
+            .eq('id', existingPending.id);
+    } else {
+        await supabase.from('payments').insert([{
+            order_id: order.id,
+            provider: provider.toLowerCase(),
+            transaction_id: externalTransactionId,
+            amount: order.total_amount,
+            status: 'pendiente'
+        }]);
+    }
+
+    return {
+        provider: provider.toLowerCase(),
+        orderId: order.id,
+        transactionId: externalTransactionId,
+        paymentReference: externalTransactionId,
+        amount: order.total_amount,
+        status: 'pendiente',
+        clientSecret
+    };
 };
 
 const confirmPaymentSuccess = async (transactionId) => {

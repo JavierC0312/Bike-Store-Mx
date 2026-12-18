@@ -5,6 +5,10 @@
     'use strict';
 
     const obtenerAuth = () => global.StoreMX?.Auth || null;
+    const obtenerAPI = () => global.StoreMX?.API || null;
+    const CLAVE_CARRITO_INVITADO = 'storemx_cart_guest';
+    let cantidadCarritoEnMemoria = null;
+    let dropdownListenersRegistrados = false;
 
     const resolverRuta = (archivo) => {
         const auth = obtenerAuth();
@@ -94,6 +98,75 @@
         return nombreCompleto || usuario.email || 'Usuario';
     };
 
+    const contarItemsCarritoInvitado = () => {
+        try {
+            const raw = global.localStorage?.getItem(CLAVE_CARRITO_INVITADO);
+            if (!raw) return 0;
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return 0;
+            return parsed.reduce((acc, it) => acc + Math.max(0, Number(it?.quantity) || 0), 0);
+        } catch {
+            return 0;
+        }
+    };
+
+    const pintarBadgeCarrito = (cantidad) => {
+        const badgeEl = typeof document.getElementById === 'function'
+            ? document.getElementById('navbar-cart-badge')
+            : null;
+        if (!badgeEl) return;
+
+        const total = Math.max(0, Number(cantidad) || 0);
+        if (total <= 0) {
+            badgeEl.hidden = true;
+            badgeEl.textContent = '0';
+            badgeEl.removeAttribute('aria-label');
+            return;
+        }
+        badgeEl.textContent = total > 99 ? '99+' : String(total);
+        badgeEl.setAttribute('aria-label', `${total} artículos en el carrito`);
+        badgeEl.hidden = false;
+    };
+
+    const actualizarBadgeCarrito = async (cantidadOverride = null) => {
+        const auth = obtenerAuth();
+        const autenticado = auth ? auth.estaAutenticado() : false;
+        const rol = auth ? auth.obtenerRolUsuario() : { id: 1 };
+
+        if (!autenticado) {
+            cantidadCarritoEnMemoria = contarItemsCarritoInvitado();
+            pintarBadgeCarrito(cantidadCarritoEnMemoria);
+            return;
+        }
+
+        if (rol.id !== 2) {
+            cantidadCarritoEnMemoria = 0;
+            pintarBadgeCarrito(0);
+            return;
+        }
+
+        if (typeof cantidadOverride === 'number' && !Number.isNaN(cantidadOverride)) {
+            cantidadCarritoEnMemoria = Math.max(0, cantidadOverride);
+            pintarBadgeCarrito(cantidadCarritoEnMemoria);
+            return;
+        }
+
+        const api = obtenerAPI();
+        if (!api || typeof api.get !== 'function') {
+            pintarBadgeCarrito(cantidadCarritoEnMemoria || 0);
+            return;
+        }
+
+        try {
+            const res = await api.get('/cart', { manejarNoAutorizado: false });
+            const items = Array.isArray(res?.data?.items) ? res.data.items : [];
+            cantidadCarritoEnMemoria = items.reduce((acc, it) => acc + Math.max(1, Number(it?.quantity) || 1), 0);
+            pintarBadgeCarrito(cantidadCarritoEnMemoria);
+        } catch {
+            pintarBadgeCarrito(cantidadCarritoEnMemoria || 0);
+        }
+    };
+
     const obtenerEnlacesNavegacion = (autenticado, rolId) => {
         const enlaces = [
             { etiqueta: 'Inicio', archivo: 'index.html' },
@@ -102,17 +175,16 @@
         ];
 
         if (!autenticado) {
+            enlaces.push({ etiqueta: 'Carrito', archivo: 'cart.html', esCarrito: true });
             return enlaces;
         }
 
         if (rolId === 2) {
-            enlaces.push(
-                { etiqueta: 'Carrito', archivo: 'cart.html' },
-                { etiqueta: 'Favoritos', archivo: 'favorites.html' },
-                { etiqueta: 'Pedidos', archivo: 'orders.html' },
-                { etiqueta: 'Soporte', archivo: 'support.html' }
-            );
-        } else if (rolId === 3) {
+            enlaces.push({ etiqueta: 'Carrito', archivo: 'cart.html', esCarrito: true });
+            return enlaces;
+        }
+
+        if (rolId === 3) {
             enlaces.push({ etiqueta: 'Panel Vendedor', archivo: 'seller.html' });
         } else if (rolId === 4) {
             enlaces.push({ etiqueta: 'Panel Admin', archivo: 'admin.html' });
@@ -123,6 +195,39 @@
         enlaces.push({ etiqueta: 'Mi Perfil', archivo: 'profile.html' });
 
         return enlaces;
+    };
+
+    const cerrarTodosDropdownsCuenta = () => {
+        if (typeof document.querySelectorAll !== 'function') return;
+        document.querySelectorAll('.nav-account-dropdown').forEach((wrap) => {
+            const btn = wrap.querySelector('.nav-account-trigger');
+            const menu = wrap.querySelector('.nav-account-menu');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+            if (menu) menu.hidden = true;
+        });
+    };
+
+    const registrarEventosDropdownCuenta = () => {
+        if (dropdownListenersRegistrados || typeof document.addEventListener !== 'function') return;
+        dropdownListenersRegistrados = true;
+
+        document.addEventListener('click', (event) => {
+            if (typeof document.querySelectorAll !== 'function') return;
+            document.querySelectorAll('.nav-account-dropdown').forEach((wrap) => {
+                if (typeof wrap.contains === 'function' && !wrap.contains(event.target)) {
+                    const btn = wrap.querySelector('.nav-account-trigger');
+                    const menu = wrap.querySelector('.nav-account-menu');
+                    if (btn) btn.setAttribute('aria-expanded', 'false');
+                    if (menu) menu.hidden = true;
+                }
+            });
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                cerrarTodosDropdownsCuenta();
+            }
+        });
     };
 
     const crearElemento = (tag, className, texto) => {
@@ -217,8 +322,20 @@
 
         enlaces.forEach((enlace) => {
             const li = document.createElement('li');
-            const a = crearElemento('a', 'navbar-link', enlace.etiqueta);
+            const a = crearElemento('a', 'navbar-link');
             a.href = resolverRuta(enlace.archivo);
+
+            if (enlace.esCarrito) {
+                a.classList.add('navbar-cart-link');
+                const textoSpan = crearElemento('span', '', enlace.etiqueta);
+                const badgeSpan = crearElemento('span', 'cart-badge', '0');
+                badgeSpan.id = 'navbar-cart-badge';
+                badgeSpan.hidden = true;
+                a.append(textoSpan, badgeSpan);
+            } else {
+                a.textContent = enlace.etiqueta;
+            }
+
             if (archivoActual === enlace.archivo) {
                 a.classList.add('is-active');
                 a.setAttribute('aria-current', 'page');
@@ -230,7 +347,89 @@
         // Zona de sesión (Visitante vs Sesión Iniciada)
         const zonaSesion = crearElemento('div', 'navbar-session');
 
-        if (autenticado) {
+        const ejecutarLogout = () => {
+            const enLogin = obtenerArchivoActual() === 'login.html';
+            cantidadCarritoEnMemoria = null;
+            if (auth) {
+                auth.cerrarSesion({ redirigir: !enLogin });
+            } else {
+                global.localStorage.removeItem('token');
+                global.localStorage.removeItem('user');
+                if (!enLogin) {
+                    global.location.replace(resolverRuta('login.html?sesion=cerrada'));
+                }
+            }
+            if (enLogin) {
+                mostrarToast('Sesión cerrada correctamente.', 'info');
+            }
+        };
+
+        if (autenticado && rol.id === 2) {
+            registrarEventosDropdownCuenta();
+            const dropdown = crearElemento('div', 'nav-account-dropdown');
+
+            const rutasCuenta = [
+                { etiqueta: 'Mi Perfil', archivo: 'profile.html' },
+                { etiqueta: 'Favoritos', archivo: 'favorites.html' },
+                { etiqueta: 'Mis Pedidos', archivo: 'orders.html' },
+                { etiqueta: 'Soporte', archivo: 'support.html' }
+            ];
+            const enVistaCuenta = rutasCuenta.some((item) => item.archivo === archivoActual);
+
+            const trigger = crearElemento('button', 'nav-account-trigger');
+            trigger.type = 'button';
+            trigger.setAttribute('aria-expanded', 'false');
+            trigger.setAttribute('aria-haspopup', 'menu');
+            if (enVistaCuenta) {
+                trigger.classList.add('is-active');
+            }
+
+            const nombreSpan = crearElemento('span', 'user-name', obtenerNombreVisible(usuario));
+            const rolSpan = crearElemento('span', 'role-pill', rol.etiqueta);
+            const caretSpan = crearElemento('span', 'nav-account-caret', '▾');
+            caretSpan.setAttribute('aria-hidden', 'true');
+            trigger.append(nombreSpan, rolSpan, caretSpan);
+
+            const accountMenu = crearElemento('div', 'nav-account-menu');
+            accountMenu.setAttribute('role', 'menu');
+            accountMenu.hidden = true;
+
+            rutasCuenta.forEach((item) => {
+                const a = crearElemento('a', 'nav-account-item', item.etiqueta);
+                a.href = resolverRuta(item.archivo);
+                a.setAttribute('role', 'menuitem');
+                if (archivoActual === item.archivo) {
+                    a.classList.add('is-active');
+                    a.setAttribute('aria-current', 'page');
+                }
+                accountMenu.appendChild(a);
+            });
+
+            const separador = crearElemento('div', 'nav-account-divider');
+            separador.setAttribute('role', 'separator');
+
+            const btnLogout = crearElemento('button', 'nav-account-item nav-account-logout', 'Cerrar sesión');
+            btnLogout.type = 'button';
+            btnLogout.id = 'navbar-logout-btn';
+            btnLogout.setAttribute('role', 'menuitem');
+            btnLogout.addEventListener('click', () => {
+                cerrarTodosDropdownsCuenta();
+                ejecutarLogout();
+            });
+
+            accountMenu.append(separador, btnLogout);
+
+            trigger.addEventListener('click', (event) => {
+                event.stopPropagation();
+                const estabaAbierto = !accountMenu.hidden;
+                cerrarTodosDropdownsCuenta();
+                accountMenu.hidden = estabaAbierto;
+                trigger.setAttribute('aria-expanded', String(!estabaAbierto));
+            });
+
+            dropdown.append(trigger, accountMenu);
+            zonaSesion.appendChild(dropdown);
+        } else if (autenticado) {
             const badge = crearElemento('div', 'user-badge');
             const nombreSpan = crearElemento('span', 'user-name', obtenerNombreVisible(usuario));
             const rolSpan = crearElemento('span', 'role-pill', rol.etiqueta);
@@ -239,21 +438,7 @@
             const btnLogout = crearElemento('button', 'btn-nav btn-nav-logout', 'Cerrar sesión');
             btnLogout.type = 'button';
             btnLogout.id = 'navbar-logout-btn';
-            btnLogout.addEventListener('click', () => {
-                const enLogin = obtenerArchivoActual() === 'login.html';
-                if (auth) {
-                    auth.cerrarSesion({ redirigir: !enLogin });
-                } else {
-                    global.localStorage.removeItem('token');
-                    global.localStorage.removeItem('user');
-                    if (!enLogin) {
-                        global.location.replace(resolverRuta('login.html?sesion=cerrada'));
-                    }
-                }
-                if (enLogin) {
-                    mostrarToast('Sesión cerrada correctamente.', 'info');
-                }
-            });
+            btnLogout.addEventListener('click', ejecutarLogout);
 
             zonaSesion.append(badge, btnLogout);
         } else {
@@ -269,6 +454,12 @@
         menu.append(listaEnlaces, zonaSesion);
         nav.append(brand, toggleBtn, menu);
         contenedor.replaceChildren(nav);
+
+        if (!autenticado) {
+            pintarBadgeCarrito(contarItemsCarritoInvitado());
+        } else if (rol.id === 2) {
+            actualizarBadgeCarrito();
+        }
     };
 
     const renderizarFooter = (objetivo) => {
@@ -303,12 +494,25 @@
         colEnlaces.appendChild(crearElemento('h2', 'footer-title', 'Explorar'));
         const ulEnlaces = crearElemento('ul', 'footer-links');
 
-        [
+        const auth = obtenerAuth();
+        const autenticado = auth ? auth.estaAutenticado() : false;
+        const rol = auth ? auth.obtenerRolUsuario() : { id: 1 };
+
+        const enlacesFooter = [
             { etiqueta: 'Inicio', archivo: 'index.html' },
             { etiqueta: 'Catálogo de bicicletas', archivo: 'catalog.html' },
-            { etiqueta: 'Blog de ciclismo', archivo: 'blog.html' },
-            { etiqueta: 'Acceso / Registro', archivo: 'login.html' }
-        ].forEach((item) => {
+            { etiqueta: 'Blog de ciclismo', archivo: 'blog.html' }
+        ];
+        if (!autenticado || rol.id === 2) {
+            enlacesFooter.push({ etiqueta: 'Carrito de compras', archivo: 'cart.html' });
+        }
+        enlacesFooter.push(
+            autenticado
+                ? { etiqueta: 'Mi Perfil', archivo: 'profile.html' }
+                : { etiqueta: 'Acceso / Registro', archivo: 'login.html' }
+        );
+
+        enlacesFooter.forEach((item) => {
             const li = document.createElement('li');
             const a = crearElemento('a', 'footer-link', item.etiqueta);
             a.href = resolverRuta(item.archivo);
@@ -356,11 +560,24 @@
             renderizarNavbar(navbarEl, { paginaActual });
             if (navbarEl.dataset.layoutListeners !== 'true') {
                 navbarEl.dataset.layoutListeners = 'true';
-                global.addEventListener('storemx:session-changed', () => {
+                global.addEventListener('storemx:session-changed', (event) => {
+                    if (event?.detail?.redirigiendo) return;
+                    cantidadCarritoEnMemoria = null;
                     renderizarNavbar(navbarEl, { paginaActual });
+                    if (footerEl) renderizarFooter(footerEl);
+                });
+                global.addEventListener('storemx:cart-updated', (event) => {
+                    actualizarBadgeCarrito(event?.detail?.cantidad ?? null);
+                });
+                global.addEventListener('storage', (event) => {
+                    if (event.key === CLAVE_CARRITO_INVITADO) {
+                        actualizarBadgeCarrito();
+                    }
                 });
                 global.addEventListener('storemx:unauthorized', (event) => {
+                    cantidadCarritoEnMemoria = null;
                     renderizarNavbar(navbarEl, { paginaActual });
+                    if (footerEl) renderizarFooter(footerEl);
                     const mensaje = event.detail?.mensaje || 'Tu sesión expiró. Inicia sesión de nuevo.';
                     mostrarToast(mensaje, 'error');
                 });
@@ -441,6 +658,7 @@
         renderizarPaginacion,
         obtenerImagenPorCategoria,
         aplicarImagenSegura,
-        resolverRutaAsset
+        resolverRutaAsset,
+        actualizarBadgeCarrito
     };
 })(window);

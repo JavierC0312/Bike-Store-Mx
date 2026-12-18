@@ -1,7 +1,14 @@
 // src/services/authService.js
 const userRepository = require('../repositories/userRepository');
+const adminRepository = require('../repositories/adminRepository');
 const { hashPassword, comparePassword } = require('../utils/password');
 const { generateToken } = require('../utils/jwt');
+
+const crearError = (mensaje, statusCode = 400) => {
+    const error = new Error(mensaje);
+    error.statusCode = statusCode;
+    return error;
+};
 
 const registerUser = async (userData) => {
     const { email, password, first_name, last_name } = userData;
@@ -81,4 +88,86 @@ const socialLogin = async (userData) => {
     return { user, token };
 };
 
-module.exports = { registerUser, loginUser, socialLogin };
+const getUserProfile = async (userId) => {
+    const user = await userRepository.findUserById(userId, false);
+    if (!user) {
+        throw crearError('Usuario no encontrado.', 404);
+    }
+    return user;
+};
+
+const updateUserProfile = async (userId, profileData = {}) => {
+    const first_name = String(profileData.first_name || '').trim();
+    const last_name = String(profileData.last_name || '').trim();
+
+    if (first_name.length < 2) {
+        throw crearError('El nombre debe tener al menos 2 caracteres.', 400);
+    }
+    if (last_name.length < 2) {
+        throw crearError('El apellido debe tener al menos 2 caracteres.', 400);
+    }
+
+    return await userRepository.updateUserProfile(userId, { first_name, last_name });
+};
+
+const changeUserPassword = async (userId, passwordData = {}) => {
+    const currentPassword = String(passwordData.currentPassword || '');
+    const newPassword = String(passwordData.newPassword || '');
+
+    if (!currentPassword || !newPassword) {
+        throw crearError('Debes ingresar tu contraseña actual y la nueva contraseña.', 400);
+    }
+    if (newPassword.length < 6) {
+        throw crearError('La nueva contraseña debe tener al menos 6 caracteres.', 400);
+    }
+
+    const user = await userRepository.findUserById(userId, true);
+    if (!user) {
+        throw crearError('Usuario no encontrado.', 404);
+    }
+
+    if (String(user.password_hash || '').startsWith('OAUTH_')) {
+        throw crearError('Esta cuenta inicia sesión mediante proveedor social y no utiliza contraseña local.', 400);
+    }
+
+    const coincide = await comparePassword(currentPassword, user.password_hash);
+    if (!coincide) {
+        throw crearError('La contraseña actual es incorrecta.', 400);
+    }
+
+    if (currentPassword === newPassword) {
+        throw crearError('La nueva contraseña debe ser diferente a la actual.', 400);
+    }
+
+    const hashedPassword = await hashPassword(newPassword);
+    await userRepository.updateUserPassword(userId, hashedPassword);
+    return true;
+};
+
+const requestPasswordRecovery = async (email) => {
+    const emailLimpio = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLimpio)) {
+        throw crearError('Ingresa un correo electrónico válido.', 400);
+    }
+
+    const user = await userRepository.findUserByEmail(emailLimpio);
+    if (user) {
+        await adminRepository
+            .insertLog(user.id, 'RECUPERACION_PASSWORD', { email: user.email }, 'Web')
+            .catch(() => {});
+    }
+
+    return {
+        message: 'Si el correo está registrado en Bike Store MX, enviaremos instrucciones para restablecer tu contraseña.'
+    };
+};
+
+module.exports = {
+    registerUser,
+    loginUser,
+    socialLogin,
+    getUserProfile,
+    updateUserProfile,
+    changeUserPassword,
+    requestPasswordRecovery
+};

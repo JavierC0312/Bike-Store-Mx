@@ -143,10 +143,70 @@ const removeProduct = async (productId) => {
     return await productRepository.deactivateProduct(productId);
 };
 
+const normalizarResena = (row) => {
+    const nombreAutor = [row?.users?.first_name, row?.users?.last_name]
+        .filter(Boolean)
+        .join(' ')
+        .trim();
+
+    return {
+        id: row.id,
+        product_id: row.product_id,
+        user_id: row.user_id,
+        rating: Number(row.rating) || 5,
+        comment: row.comment || '',
+        created_at: row.created_at,
+        author: nombreAutor || 'Cliente Bike Store MX'
+    };
+};
+
+const fetchProductReviews = async (productId) => {
+    const existing = await productRepository.getProductById(productId, false);
+    if (!existing) {
+        throw crearError('Producto no encontrado.', 404);
+    }
+
+    const rows = await productRepository.getProductReviews(productId);
+    return rows.map(normalizarResena);
+};
+
+const addProductReview = async (productId, userId, reviewData = {}) => {
+    const existing = await productRepository.getProductById(productId, false);
+    if (!existing) {
+        throw crearError('Producto no encontrado.', 404);
+    }
+
+    const ratingNum = Number(reviewData.rating);
+    const comment = String(reviewData.comment || '').trim();
+
+    if (!Number.isInteger(ratingNum) || ratingNum < 1 || ratingNum > 5) {
+        throw crearError('Selecciona una calificación válida entre 1 y 5.', 400);
+    }
+    if (comment.length < 10) {
+        throw crearError('Tu comentario debe tener al menos 10 caracteres.', 400);
+    }
+    if (comment.length > 1000) {
+        throw crearError('Tu comentario no puede superar los 1,000 caracteres.', 400);
+    }
+
+    const previo = await productRepository.findUserReviewForProduct(productId, userId);
+    if (previo) {
+        throw crearError('Ya publicaste una reseña para este producto.', 409);
+    }
+
+    const created = await productRepository.createProductReview(productId, userId, {
+        rating: ratingNum,
+        comment
+    });
+    return normalizarResena(created);
+};
+
 module.exports = {
     fetchCatalog,
     fetchProductById,
     addProduct,
     editProduct,
-    removeProduct
+    removeProduct,
+    fetchProductReviews,
+    addProductReview
 };

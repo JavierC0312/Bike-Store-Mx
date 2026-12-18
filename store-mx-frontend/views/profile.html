@@ -47,7 +47,7 @@
                     <div>
                         <h2 id="profile-summary-title" class="support-panel-title">Datos de la cuenta</h2>
                         <p class="support-panel-subtitle">
-                            Información verificada mediante tu sesión JWT en el servidor.
+                            Consulta y actualiza tus datos personales, preferencias de contacto y seguridad.
                         </p>
                     </div>
                     <span id="profile-role-badge" class="order-status-badge ticket-status-abierto">
@@ -60,6 +60,9 @@
                 <div class="checkout-success-actions">
                     <button type="button" id="btn-open-profile-modal" class="btn-nav btn-nav-primary">
                         Editar perfil
+                    </button>
+                    <button type="button" id="btn-open-password-modal" class="btn-nav">
+                        Cambiar contraseña
                     </button>
                     <a id="profile-primary-link" class="btn-nav" href="catalog.html">
                         Ir al catálogo
@@ -139,12 +142,12 @@
                     <input
                         type="email"
                         id="profile-email"
-                        class="form-control"
+                        class="form-control form-control-readonly"
                         readonly
                         autocomplete="email"
                     >
                     <small class="form-hint">
-                        El correo está vinculado a tus credenciales de acceso.
+                        Correo vinculado a tu cuenta (solo lectura).
                     </small>
                 </div>
 
@@ -180,6 +183,92 @@
                     </button>
                     <button type="submit" id="btn-save-profile" class="btn-nav btn-nav-primary">
                         Guardar cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Cambiar contraseña -->
+    <div id="profile-password-modal-backdrop" class="blog-modal-backdrop" hidden>
+        <div
+            id="profile-password-modal"
+            class="blog-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-password-title"
+            tabindex="-1"
+        >
+            <header class="blog-modal-header">
+                <div>
+                    <h2 id="profile-password-title" class="blog-modal-title">Cambiar contraseña</h2>
+                    <p class="support-panel-subtitle">
+                        Ingresa tu contraseña actual y define una nueva clave segura de al menos 6 caracteres.
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    id="profile-password-modal-close"
+                    class="blog-modal-close"
+                    aria-label="Cerrar cambio de contraseña"
+                >
+                    ×
+                </button>
+            </header>
+
+            <div id="profile-password-feedback" class="alert-banner" role="status" aria-live="polite"></div>
+
+            <form id="profile-password-form" novalidate>
+                <div class="form-group">
+                    <label for="profile-current-password">Contraseña actual</label>
+                    <input
+                        type="password"
+                        id="profile-current-password"
+                        class="form-control"
+                        required
+                        autocomplete="current-password"
+                        placeholder="Tu contraseña actual"
+                        aria-describedby="profile-current-password-error"
+                    >
+                    <small id="profile-current-password-error" class="field-error"></small>
+                </div>
+
+                <div class="form-group">
+                    <label for="profile-new-password">Nueva contraseña</label>
+                    <input
+                        type="password"
+                        id="profile-new-password"
+                        class="form-control"
+                        required
+                        minlength="6"
+                        autocomplete="new-password"
+                        placeholder="Mínimo 6 caracteres"
+                        aria-describedby="profile-new-password-error"
+                    >
+                    <small id="profile-new-password-error" class="field-error"></small>
+                </div>
+
+                <div class="form-group">
+                    <label for="profile-confirm-password">Confirmar nueva contraseña</label>
+                    <input
+                        type="password"
+                        id="profile-confirm-password"
+                        class="form-control"
+                        required
+                        minlength="6"
+                        autocomplete="new-password"
+                        placeholder="Repite la nueva contraseña"
+                        aria-describedby="profile-confirm-password-error"
+                    >
+                    <small id="profile-confirm-password-error" class="field-error"></small>
+                </div>
+
+                <div class="confirm-modal-actions">
+                    <button type="button" id="btn-cancel-password-modal" class="btn-nav">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="btn-save-password" class="btn-nav btn-nav-primary">
+                        Actualizar contraseña
                     </button>
                 </div>
             </form>
