@@ -97,7 +97,7 @@
                 <div>
                     <h2 id="profile-edit-title" class="blog-modal-title">Actualizar datos personales</h2>
                     <p class="support-panel-subtitle">
-                        Edita tu nombre, teléfono y dirección de referencia. Los cambios se sincronizan de inmediato con tu sesión activa.
+                        Tu nombre y apellido se guardan en tu cuenta. El teléfono y la dirección son preferencias guardadas localmente en este navegador.
                     </p>
                 </div>
                 <button
@@ -160,28 +160,34 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="profile-phone">Teléfono de contacto (opcional)</label>
+                    <label for="profile-phone">Teléfono de contacto (preferencia en este navegador)</label>
                     <input
                         type="tel"
                         id="profile-phone"
                         class="form-control"
                         autocomplete="tel"
                         placeholder="55 1234 5678"
-                        aria-describedby="profile-phone-error"
+                        aria-describedby="profile-phone-hint profile-phone-error"
                     >
+                    <small id="profile-phone-hint" class="form-hint">
+                        Se guarda únicamente en este navegador como referencia rápida.
+                    </small>
                     <small id="profile-phone-error" class="field-error"></small>
                 </div>
 
                 <div class="form-group">
-                    <label for="profile-address">Dirección de referencia (opcional)</label>
+                    <label for="profile-address">Dirección de referencia (preferencia en este navegador)</label>
                     <textarea
                         id="profile-address"
                         class="form-control"
                         rows="3"
                         maxlength="200"
                         placeholder="Calle, número, colonia, ciudad y CP..."
-                        aria-describedby="profile-address-error"
+                        aria-describedby="profile-address-hint profile-address-error"
                     ></textarea>
+                    <small id="profile-address-hint" class="form-hint">
+                        Se guarda únicamente en este navegador; confirma la dirección final en cada compra.
+                    </small>
                     <small id="profile-address-error" class="field-error"></small>
                 </div>
 

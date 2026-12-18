@@ -1172,7 +1172,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const meta = document.createElement('span');
         meta.className = 'blog-admin-card-meta';
-        meta.textContent = `ID #${post.id} · Autor: ${obtenerNombreAutorBlog(post)}`;
+        meta.textContent = `ID #${formatearFolioCorto(post.id)} · Autor: ${obtenerNombreAutorBlog(post)}`;
+        meta.title = String(post.id);
 
         const title = document.createElement('h3');
         title.className = 'blog-admin-card-title';
@@ -1361,7 +1362,8 @@ document.addEventListener('DOMContentLoaded', () => {
         blogPreviewTitle.textContent = post.title || 'Publicación';
         const autor = obtenerNombreAutorBlog(post);
         const fecha = post.created_at ? formatearFecha(post.created_at) : 'Reciente';
-        blogPreviewMeta.textContent = `ID #${post.id} · Autor: ${autor} · ${fecha}`;
+        blogPreviewMeta.textContent = `ID #${formatearFolioCorto(post.id)} · Autor: ${autor} · ${fecha}`;
+        blogPreviewMeta.title = String(post.id);
 
         if (blogPreviewToggleBtn) {
             blogPreviewToggleBtn.textContent = aprobado ? 'Desaprobar publicación' : 'Aprobar publicación';
@@ -1612,12 +1614,35 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         if (filtrados.length === 0) {
-            const empty = document.createElement('p');
-            empty.className = 'review-empty';
-            empty.textContent = tickets.length === 0
-                ? 'No hay tickets registrados.'
-                : 'No encontramos tickets con el filtro seleccionado.';
-            ticketsListEl.replaceChildren(empty);
+            if (tickets.length === 0) {
+                const empty = document.createElement('p');
+                empty.className = 'review-empty';
+                empty.textContent = 'No hay tickets registrados.';
+                ticketsListEl.replaceChildren(empty);
+            } else {
+                const box = document.createElement('div');
+                box.className = 'panel-empty-inline';
+                const texto = document.createElement('p');
+                texto.textContent = 'No encontramos tickets con los filtros aplicados.';
+                const clearBtn = document.createElement('button');
+                clearBtn.type = 'button';
+                clearBtn.className = 'catalog-clear-btn';
+                clearBtn.textContent = 'Limpiar filtro';
+                clearBtn.addEventListener('click', () => {
+                    if (ticketSearchInput) ticketSearchInput.value = '';
+                    filtroTicketAdmin = 'todos';
+                    ticketFilterBtns.forEach((b) => {
+                        const esTodos = (b.dataset.ticketFilter || '') === 'todos';
+                        b.classList.toggle('is-active', esTodos);
+                        b.setAttribute('aria-pressed', String(esTodos));
+                    });
+                    paginaTickets = 1;
+                    renderizarTickets();
+                    if (ticketSearchInput) ticketSearchInput.focus();
+                });
+                box.append(texto, clearBtn);
+                ticketsListEl.replaceChildren(box);
+            }
             if (ticketsPaginationEl) {
                 ticketsPaginationEl.hidden = true;
                 ticketsPaginationEl.replaceChildren();
@@ -2260,7 +2285,11 @@ document.addEventListener('DOMContentLoaded', () => {
     ticketFilterBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
             filtroTicketAdmin = btn.dataset.ticketFilter || 'todos';
-            ticketFilterBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+            ticketFilterBtns.forEach((b) => {
+                const activo = b === btn;
+                b.classList.toggle('is-active', activo);
+                b.setAttribute('aria-pressed', String(activo));
+            });
             paginaTickets = 1;
             renderizarTickets();
         });

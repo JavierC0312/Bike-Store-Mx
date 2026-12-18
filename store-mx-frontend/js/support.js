@@ -108,6 +108,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    const formatearFolioCorto = (id) => {
+        const texto = String(id || '').trim();
+        if (texto.length <= 12) return texto;
+        return `${texto.slice(0, 8)}...`;
+    };
+
     const limpiarBanner = (contenedor) => {
         contenedor.className = 'alert-banner';
         contenedor.replaceChildren();
@@ -318,10 +324,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         modalStatusEl.className = `order-status-badge ${infoEstado.clase}`;
         modalStatusEl.textContent = infoEstado.etiqueta;
-        modalTitleEl.textContent = ticket.subject || `Ticket #${ticket.id}`;
+        modalTitleEl.textContent = ticket.subject || `Ticket #${formatearFolioCorto(ticket.id)}`;
 
         const folioSpan = document.createElement('span');
-        folioSpan.textContent = `Folio #${ticket.id}`;
+        folioSpan.textContent = `Folio #${formatearFolioCorto(ticket.id)}`;
+        folioSpan.title = String(ticket.id);
         const fechaSpan = document.createElement('span');
         fechaSpan.textContent = `Abierto el ${formatearFecha(ticket.created_at)}`;
         modalMetaEl.replaceChildren(folioSpan, fechaSpan);
@@ -363,7 +370,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const titleWrap = document.createElement('div');
         const folio = document.createElement('span');
         folio.className = 'ticket-card-folio';
-        folio.textContent = `Ticket #${ticket.id}`;
+        folio.textContent = `Ticket #${formatearFolioCorto(ticket.id)}`;
+        folio.title = String(ticket.id);
 
         const subject = document.createElement('h3');
         subject.className = 'ticket-card-subject';

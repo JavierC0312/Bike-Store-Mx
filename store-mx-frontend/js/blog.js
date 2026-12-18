@@ -535,6 +535,7 @@ document.addEventListener('DOMContentLoaded', () => {
         actualizarMetaTag('meta[name="description"]', 'content', DESCRIPCION_BASE_BLOG);
         actualizarMetaTag('meta[property="og:title"]', 'content', TITULO_BASE_BLOG);
         actualizarMetaTag('meta[property="og:description"]', 'content', DESCRIPCION_BASE_BLOG);
+        actualizarMetaTag('link[rel="canonical"]', 'href', 'https://bikestoremx.com/views/blog.html');
         const existing = document.getElementById('article-jsonld');
         if (existing) existing.remove();
     };
@@ -549,6 +550,7 @@ document.addEventListener('DOMContentLoaded', () => {
         actualizarMetaTag('meta[name="description"]', 'content', descripcion);
         actualizarMetaTag('meta[property="og:title"]', 'content', titulo);
         actualizarMetaTag('meta[property="og:description"]', 'content', descripcion);
+        actualizarMetaTag('link[rel="canonical"]', 'href', window.location.href);
 
         const imagenFallback = UI && typeof UI.obtenerImagenPorCategoria === 'function'
             ? UI.obtenerImagenPorCategoria(tema)

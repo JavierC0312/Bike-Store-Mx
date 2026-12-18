@@ -178,8 +178,8 @@ document.addEventListener('DOMContentLoaded', () => {
             crearDetalle('Correo electrónico', usuario.email || 'No disponible'),
             crearDetalle('Tipo de cuenta', rol.etiqueta),
             crearDetalle('Miembro desde', formatearFechaCuenta(usuario.created_at || datosServidor?.created_at)),
-            crearDetalle('Teléfono de contacto', telefono || 'No registrado'),
-            crearDetalle('Dirección de referencia', direccion || 'No registrada')
+            crearDetalle('Teléfono de contacto (este navegador)', telefono || 'No registrado'),
+            crearDetalle('Dirección de referencia (este navegador)', direccion || 'No registrada')
         ];
 
         detailsGridEl.replaceChildren(...items);

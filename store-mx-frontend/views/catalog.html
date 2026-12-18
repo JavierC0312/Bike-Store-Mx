@@ -107,9 +107,28 @@
 
             <div id="catalog-feedback" class="alert-banner" role="status" aria-live="polite"></div>
 
-            <div id="catalog-loading" class="catalog-loading" role="status" aria-live="polite">
-                <span class="spinner-dark" aria-hidden="true"></span>
-                <span>Cargando productos...</span>
+            <div id="catalog-loading" class="skeleton-loading" role="status" aria-live="polite">
+                <span class="sr-only">Cargando productos...</span>
+                <div class="skeleton-grid" aria-hidden="true">
+                    <div class="skeleton-card-box">
+                        <div class="skeleton skeleton-media"></div>
+                        <div class="skeleton skeleton-line skeleton-line-lg"></div>
+                        <div class="skeleton skeleton-line skeleton-line-md"></div>
+                        <div class="skeleton skeleton-line skeleton-line-sm"></div>
+                    </div>
+                    <div class="skeleton-card-box">
+                        <div class="skeleton skeleton-media"></div>
+                        <div class="skeleton skeleton-line skeleton-line-lg"></div>
+                        <div class="skeleton skeleton-line skeleton-line-md"></div>
+                        <div class="skeleton skeleton-line skeleton-line-sm"></div>
+                    </div>
+                    <div class="skeleton-card-box">
+                        <div class="skeleton skeleton-media"></div>
+                        <div class="skeleton skeleton-line skeleton-line-lg"></div>
+                        <div class="skeleton skeleton-line skeleton-line-md"></div>
+                        <div class="skeleton skeleton-line skeleton-line-sm"></div>
+                    </div>
+                </div>
             </div>
 
             <div id="catalog-empty" class="catalog-empty" hidden>

@@ -32,9 +32,18 @@
 
             <div id="product-feedback" class="alert-banner" role="status" aria-live="polite"></div>
 
-            <div id="product-loading" class="catalog-loading" role="status" aria-live="polite">
-                <span class="spinner-dark" aria-hidden="true"></span>
-                <span>Cargando información del producto...</span>
+            <div id="product-loading" class="skeleton-loading" role="status" aria-live="polite">
+                <span class="sr-only">Cargando información del producto...</span>
+                <div class="skeleton-product-grid" aria-hidden="true">
+                    <div class="skeleton skeleton-product-media"></div>
+                    <div>
+                        <div class="skeleton skeleton-line skeleton-line-sm"></div>
+                        <div class="skeleton skeleton-line skeleton-line-lg"></div>
+                        <div class="skeleton skeleton-line skeleton-line-md"></div>
+                        <div class="skeleton skeleton-line skeleton-line-lg"></div>
+                        <div class="skeleton skeleton-line skeleton-line-md"></div>
+                    </div>
+                </div>
             </div>
 
             <section id="product-not-found" class="catalog-empty" hidden>

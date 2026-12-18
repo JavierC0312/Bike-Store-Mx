@@ -1067,7 +1067,10 @@ document.addEventListener('DOMContentLoaded', () => {
             meta.className = 'ticket-card-folio';
             meta.textContent = post.estadoTipo === 'borrador'
                 ? `Borrador local · Autor: ${autor}`
-                : `ID: ${post.id} · Autor: ${autor}`;
+                : `ID #${formatearFolioCorto(post.id)} · Autor: ${autor}`;
+            if (post.estadoTipo !== 'borrador' && post.id) {
+                meta.title = String(post.id);
+            }
 
             const title = document.createElement('h3');
             title.className = 'ticket-card-subject';
